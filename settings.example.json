@@ -1,0 +1,21 @@
+{
+  "providers": {
+    "openrouter": [],
+    "openai": [],
+    "anthropic": [],
+    "gemini": [],
+    "groq": [],
+    "deepseek": [],
+    "mistral": [],
+    "together": [],
+    "nvidia": [],
+    "pexels": [],
+    "pixabay": [],
+    "unsplash": []
+  },
+  "ai": {
+    "strategy": "all",
+    "providers": [],
+    "models": {}
+  }
+}

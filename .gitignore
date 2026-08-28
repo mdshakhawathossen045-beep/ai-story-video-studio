@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Secrets — never commit these
+.env
+settings.json
+
+# Safe local examples (keep the real files out of the repo)
+*.local
+
+# Runtime data & generated media
+downloads/
+music/
+.debug_out/
+
+# Build artifacts
+build/
+dist/
+*.spec
+*.exe
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/
