@@ -1,0 +1,29 @@
+# Secrets & local data
+.env
+settings.json
+*.env
+
+# Large local media (never upload)
+downloads/
+music/
+.debug_out/
+output/
+projects/
+
+# Python / build artifacts
+__pycache__/
+*.py[cod]
+build/
+dist/
+*.exe
+*.spec
+.venv/
+
+# VCS metadata
+.git/
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

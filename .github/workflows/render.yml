@@ -1,0 +1,83 @@
+name: Render video
+
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "Your story script (paste below)"
+        required: true
+        default: "A small robot lived in a workshop. One night he fixed an old radio and heard music for the first time. From then on he built machines that played songs, bringing joy to the whole city."
+      voice:
+        description: "Voice (see the Voices dropdown in the desktop app, or run --list-voices)"
+        required: false
+        default: "Male 1 (American)"
+      style:
+        description: "Footage style"
+        required: false
+        type: choice
+        options:
+          - cinematic
+          - documentary
+          - motivational
+          - news
+          - drone
+          - noir
+          - christian
+        default: cinematic
+      format:
+        description: "Video format"
+        required: false
+        type: choice
+        options:
+          - "16:9"
+          - "9:16"
+          - "1:1"
+        default: "16:9"
+      language:
+        description: "Language (auto or en/es/fr/de...)"
+        required: false
+        default: auto
+
+env:
+  VOICE: ${{ inputs.voice }}
+  STYLE: ${{ inputs.style }}
+  FORMAT: ${{ inputs.format }}
+  LANG: ${{ inputs.language }}
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r requirements.txt
+
+      - name: Write script
+        run: printf '%s' "$SCRIPT" > script.txt
+        env:
+          SCRIPT: ${{ inputs.script }}
+
+      - name: Render video
+        run: python main.py -s script.txt --voice "$VOICE" --style "$STYLE" --format "$FORMAT" --lang "$LANG" -o out
+        env:
+          VOICE: ${{ inputs.voice }}
+          STYLE: ${{ inputs.style }}
+          FORMAT: ${{ inputs.format }}
+          LANG: ${{ inputs.language }}
+
+      - name: Locate video
+        id: locate
+        run: echo "VIDEO_PATH=$(find out -name final.mp4 | head -1)" >> "$GITHUB_ENV"
+
+      - name: Upload video
+        uses: actions/upload-artifact@v4
+        with:
+          name: final-video
+          path: ${{ env.VIDEO_PATH }}
+          retention-days: 7

@@ -1,5 +1,13 @@
 # AI Story Video Studio
 
+> **Render online, free — Actions tab:** this repo ships a **Render video**
+> workflow (`.github/workflows/render.yml`). Click **Actions → Render video →
+> Run workflow**, paste a story, and the run downloads `final.mp4` as an
+> artifact. Free (2,000 min/month, public repos), no extra accounts.
+>
+> A **Gradio web wrapper** (`app.py`) is also included — deployable to any
+> Gradio host (note: Hugging Face free-tier Gradio Spaces now require PRO).
+
 Paste a story script → get a finished narrated MP4, fully automatically.
 
 The voice is the master clock. Edge-TTS (free neural voices, no API key) reads
