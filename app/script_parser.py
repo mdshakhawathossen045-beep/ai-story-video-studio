@@ -11,12 +11,21 @@ SCENE_MARKERS = re.compile(
 )
 
 
+
 def load_script(path_or_text: str) -> str:
     """Load script from a file path, or treat input as raw text."""
-    p = Path(path_or_text)
-    if p.exists() and p.is_file():
-        return p.read_text(encoding="utf-8").strip()
-    return path_or_text.strip()
+    raw = path_or_text.strip()
+    if not raw:
+        return ""
+    if "\n" not in raw and len(raw) < 240:
+        p = Path(raw)
+        try:
+            if p.is_file():
+                return p.read_text(encoding="utf-8").strip()
+        except OSError:
+            pass
+    return raw
+    
 
 
 def _split_by_paragraphs(text: str) -> list[str]:
