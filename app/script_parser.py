@@ -54,42 +54,29 @@ def _split_by_sentences(text: str, max_chars: int = 220) -> list[str]:
         chunks.append(buf)
     return chunks
 
-
 def _extract_search_query(scene_text: str, max_words: int = 6) -> str:
-    """
-    Build a short stock-video search query from scene text.
-    Prefer concrete nouns; drop filler words.
-    """
+    """Build a stock-video search query from the full scene text."""
+    words = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", scene_text.lower())
+
     stop = {
-        "the", "a", "an", "and", "or", "but", "in", "on", "at", "to", "for",
-        "of", "with", "by", "from", "as", "is", "are", "was", "were", "be",
-        "been", "being", "this", "that", "these", "those", "it", "its", "we",
-        "you", "they", "he", "she", "i", "my", "your", "our", "their", "his",
-        "her", "not", "no", "so", "if", "then", "than", "into", "about",
-        "just", "like", "can", "will", "would", "could", "should", "have",
-        "has", "had", "do", "does", "did", "very", "more", "most", "also",
-        "there", "here", "when", "where", "what", "which", "who", "how",
-        "while", "after", "before", "over", "under", "again", "once", "el",
-        "la", "los", "las", "un", "una", "y", "o", "de", "del", "en", "con",
-        "por", "para", "que", "es", "son", "se", "al", "lo", "su", "sus",
-        "mi", "tu", "nos", "les", "una", "como", "más", "mas", "muy",
+        "the", "and", "for", "with", "that", "this", "was", "were",
+        "are", "is", "in", "on", "at", "to", "of", "a", "an",
+        "as", "by", "from", "it", "its", "they", "their", "he",
+        "she", "his", "her", "we", "you", "but", "or", "be",
+        "been", "being", "have", "has", "had", "will", "would",
+        "could", "should", "along", "still", "also"
     }
 
-    # If user provided "query: ..." line, use it
-    m = re.search(r"(?im)^\s*query\s*:\s*(.+)$", scene_text)
-    if m:
-        return m.group(1).strip()
+    keywords = []
+    for word in words:
+        if word not in stop and word not in keywords:
+            keywords.append(word)
+        if len(keywords) >= max_words:
+            break
 
-    # First line often is the visual description
-    first_line = scene_text.strip().splitlines()[0]
-    # Drop leading labels like "Scene 1:"
-    first_line = re.sub(r"(?i)^(scene|clip|part)\s*\d+\s*[:.\-]\s*", "", first_line)
+    return " ".join(keywords) or "historical documentary"
 
-    words = re.findall(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9]+", first_line)
-    kept = [w for w in words if w.lower() not in stop and len(w) > 2]
-    if not kept:
-        kept = words[:max_words]
-    return " ".join(kept[:max_words]).strip() or "nature landscape"
+
 
 
 def parse_script(
