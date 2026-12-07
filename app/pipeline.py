@@ -141,7 +141,7 @@ def plan_scenes(
 
     from app.query_writer import enrich_scenes_with_queries
 
-    if not all(s.get("search_query") for s in scenes):
+    if scenes:
         scenes = enrich_scenes_with_queries(scenes, use_llm=False)
     for s in scenes:
         s.setdefault("search_query", "cinematic nature")
