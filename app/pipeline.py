@@ -1119,7 +1119,7 @@ def generate_video(
         pexels_key=pexels_key,
         enable_fallbacks=enable_fallbacks,
         pace_sec=pace_sec,
-        christian=christian,
+        christian=False,
         picker=picker,
         stop_event=stop_event,
         pause_event=pause_event,
