@@ -556,10 +556,9 @@ def fetch_and_download(
     def _sig_of(cand: dict[str, Any]) -> str:
         return str(cand.get("_sig") or "") or _clip_sig(cand)
 
-        def _local_for(query: str) -> list[dict[str, Any]]:
+    def _local_for(query: str) -> list[dict[str, Any]]:
         # Disable cached footage reuse.
         return []
-
     def _bump_library_usage(sig: str, query: str) -> None:
         """Increment a library entry's reuse counter (metadata only)."""
         kw = _norm_key(query)
