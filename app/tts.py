@@ -169,7 +169,7 @@ def synthesize(
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
                 audio_chunks.append(chunk["data"])
-            elif chunk["type"] in ("SentenceBoundary", "WordBoundary"):
+            elif chunk["type"] == "WordBoundary":
                 boundaries.append(
                     (
                         int(chunk.get("offset", 0)),
