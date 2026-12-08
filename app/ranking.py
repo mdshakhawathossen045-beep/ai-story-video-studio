@@ -139,8 +139,12 @@ def rank_for_scene(
         if cid in used_ids:
             continue
         row = dict(c)
-        factors = score_clip(row, scene)
+        factors = score_clip(row, scene)      
+    
+        if factors["relevance"] < 20:
+                continue
         row["scores"] = factors
+        
         row["quality_score"] = factors["total"]
         scored.append(row)
     scored.sort(key=lambda x: x.get("quality_score", 0), reverse=True)
