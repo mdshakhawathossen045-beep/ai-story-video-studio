@@ -28,7 +28,7 @@ def score_clip(candidate: dict[str, Any], scene: dict[str, Any]) -> dict[str, fl
     Return factor scores 0–100 and total.
     Factors: relevance, emotion, lighting, camera, resolution, orientation,
     no_watermark, face, motion, color
-    """
+    """8
     query = " ".join(
         [
             str(scene.get("search_query") or ""),
@@ -40,7 +40,7 @@ def score_clip(candidate: dict[str, Any], scene: dict[str, Any]) -> dict[str, fl
             str(scene.get("time_of_day") or ""),
         ]
     )
-    blob = f"{candidate.get('title') or ''} {candidate.get('tags') or ''} {candidate.get('matched_search') or ''}"
+    blob = f"{candidate.get('title') or ''} {candidate.get('tags') or ''}"
     qset, bset = _tok(query), _tok(blob)
     overlap = (100.0 * len(qset & bset) / max(1, len(qset))) if qset else 40.0
 
