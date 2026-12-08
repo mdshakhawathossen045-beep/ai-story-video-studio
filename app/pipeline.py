@@ -554,32 +554,9 @@ def fetch_and_download(
     def _sig_of(cand: dict[str, Any]) -> str:
         return str(cand.get("_sig") or "") or _clip_sig(cand)
 
-    def _local_for(query: str) -> list[dict[str, Any]]:
-        """Reusable clips already on disk for a keyword (no internet needed).
-        Library clips are worth reusing even though they're 'historic' —
-        that is the whole point — but never twice in the same run."""
-        entries = lib.get(_norm_key(query)) or []
-        out: list[dict[str, Any]] = []
-        for e in entries:
-            sig = str(e.get("sig") or "")
-            f = used_root / str(e.get("file") or "")
-            src = str(e.get("source") or "")
-            if not sig or not f.exists() or not src:
-                continue
-            if sig in run_picked or usage.get(sig, 0) >= MAX_REPEAT:
-                continue
-            out.append(
-                {
-                    "id": e.get("id"),
-                    "source": src,
-                    "url": "",
-                    "quality_score": e.get("quality_score"),
-                    "duration": e.get("duration"),
-                    "_sig": sig,
-                    "_local_file": f,
-                }
-            )
-        return out
+        def _local_for(query: str) -> list[dict[str, Any]]:
+        # Disable cached footage reuse.
+        return []
 
     def _bump_library_usage(sig: str, query: str) -> None:
         """Increment a library entry's reuse counter (metadata only)."""
