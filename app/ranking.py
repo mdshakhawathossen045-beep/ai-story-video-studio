@@ -28,7 +28,7 @@ def score_clip(candidate: dict[str, Any], scene: dict[str, Any]) -> dict[str, fl
     Return factor scores 0–100 and total.
     Factors: relevance, emotion, lighting, camera, resolution, orientation,
     no_watermark, face, motion, color
-    """8
+    """
     query = " ".join(
         [
             str(scene.get("search_query") or ""),
