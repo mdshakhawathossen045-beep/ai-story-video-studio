@@ -1104,6 +1104,7 @@ def generate_video(
         progress_callback=progress_callback,
     )
     _checkpoint(stop_event, pause_event)
+  rows = rows or []
     ok = sum(1 for r in rows if r.get("status") == "downloaded")
     if ok == 0:
         raise RuntimeError("No stock footage could be downloaded. Check network / API keys.")
