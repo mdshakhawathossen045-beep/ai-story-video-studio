@@ -1102,14 +1102,13 @@ def generate_video(
         stop_event=stop_event,
         pause_event=pause_event,
         progress_callback=progress_callback,
-    )
-        _checkpoint(stop_event, pause_event)
-        rows = rows or []
-        ok = sum(1 for r in rows if r.get("status") == "downloaded")
-        if ok == 0:
-            raise RuntimeError("No stock footage could be downloaded. Check network / API keys.")
-        _progress(progress_callback, f"{ok}/{len(rows)} scenes have footage", 3, 6)
-    # Scenes with no footage are skipped, so the visuals would end short of the
+  
+    _checkpoint(stop_event, pause_event)
+    rows = rows or []
+    ok = sum(1 for r in rows if r.get("status") == "downloaded")
+    if ok == 0:
+        raise RuntimeError("No stock footage could be downloaded. Check network / API keys.")
+    _progress(progress_callback, f"{ok}/{len(rows)} scenes have footage", 3, 6) 
     # voice. Scale the downloaded scenes (and scene/caption timings) uniformly
     # to exactly span the full narration — the voice is the master clock, and
     # no single clip is stretched into a repeated tail.
