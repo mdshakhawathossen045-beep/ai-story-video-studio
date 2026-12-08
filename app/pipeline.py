@@ -399,31 +399,33 @@ def _download_with_timeout(
     return bool(result.get("ok"))
 
 
-def _query_chain(scene: dict[str, Any]) -> list[str]:
-    """Progressive search queries for one scene (never repeats other clips)."""
-    scene_text = str(scene.get("narration") or scene.get("text") or "")
+def query_chain(scene: dict[str, Any]) -> list[str]:
+    scene_text = str(
+        scene.get("narration") or scene.get("text") or ""
+    ).strip()
+
     primary = str(scene.get("search_query") or "").strip()
-    primary = " ".join(primary.split()[:8])
 
-    content = _content_words(scene_text, n=4)
-    kw = _scene_keywords(f"{scene_text} {primary}")
+    metadata = " ".join(
+        str(scene.get(field) or "").strip()
+        for field in ("visual", "location", "objects", "actions")
+        if scene.get(field)
+    )
 
-    # AI scenes carry real visual metadata — fold it into the queries so stock
-    # searches hit the actual picture and neighboring scenes diverge instead
-    # of collapsing onto one shared top result.
-    extras: list[str] = []
-    for field in ("visual", "location", "emotion", "objects", "actions"):
-        v = str(scene.get(field) or "").strip()
-        if v:
-            extras.append(v)
-    enriched = " ".join(dict.fromkeys((primary + " " + " ".join(extras)).split()))[:60]
+    queries = []
 
-    # Scene-aware generic fallback so different stories never collapse onto the
-    # same hard-coded pool of "cinematic atmosphere" clips.
-    generic = f"{content} cinematic atmosphere" if content else "cinematic atmosphere"
-    chain: list[str] = [primary, enriched, kw, content, generic]
-    return list(dict.fromkeys(q for q in chain if q))[:5]
+    if primary:
+        queries.append(primary)
 
+    if metadata:
+        queries.append(metadata)
+
+    if scene_text:
+        keywords = _scene_keywords(scene_text, n=4)
+        if keywords:
+            queries.append(keywords)
+
+    return list(dict.fromkeys(q for q in queries if q))[:5]
 
 def _clip_sig(cand: dict[str, Any]) -> str:
     """Stable fingerprint for one clip (provider + id, else provider + url hash)."""
