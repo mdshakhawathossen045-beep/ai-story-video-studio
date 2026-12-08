@@ -37,7 +37,7 @@ CONCEPT_MAP: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(redes sociales|social media|instagram|tiktok|youtube)\b", re.I), "social media phone"),
     (re.compile(r"\b(estudiant|student|escuela|school|universidad|university|examen)\b", re.I), "student studying"),
     (re.compile(r"\b(familia|family|padres|hijos|kids|children)\b", re.I), "happy family"),
-    (re.compile(r"\b(viaje|travel|avion|avión|airport)\b", re.I), "travel airplane"),
+    (re.compile(r"\b(viaje|travel)\b", re.I), "caravan camel desert trade route"),
     (re.compile(r"\b(cafe|café|coffee)\b", re.I), "coffee laptop"),
     (re.compile(r"\b(lluvia|rain|storm)\b", re.I), "rain window"),
     (re.compile(r"\b(fuego|fire|llama)\b", re.I), "fire flames"),
