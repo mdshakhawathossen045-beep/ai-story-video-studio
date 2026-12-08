@@ -103,6 +103,8 @@ def main(argv: list[str] | None = None) -> int:
             progress_callback=progress,
         )
     except Exception as e:
+        import traceback
+        traceback.print_exc()
         print(f"ERROR: {e}", file=sys.stderr)
         return 1
 
