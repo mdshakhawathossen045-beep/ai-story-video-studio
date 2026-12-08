@@ -559,6 +559,7 @@ def fetch_and_download(
     def _local_for(query: str) -> list[dict[str, Any]]:
         # Disable cached footage reuse.
         return []
+      
     def _bump_library_usage(sig: str, query: str) -> None:
         """Increment a library entry's reuse counter (metadata only)."""
         kw = _norm_key(query)
