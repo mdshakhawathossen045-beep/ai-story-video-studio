@@ -86,16 +86,19 @@ def align_scenes(scenes: list[dict], narration: Any) -> tuple[list[dict], float]
                     scene["_raw_start"] = max(0.0, span[0].start - PRE_PAD)
                     scene["_raw_end"] = span[-1].end + POST_PAD
 
-    # Any scene the aligner couldn't match gets its estimated duration.
-    last_start = 0.0
-    for scene in scenes:
-        if scene.get("aligned"):
-            s_start = float(scene["_raw_start"])
-        else:
-            est = estimate_seconds_from_words(_scene_narration(scene))
-            scene["duration_sec"] = est
-            scene["_raw_start"] = max(last_start, 0.0)
-            scene["_raw_end"] = scene["_raw_start"] + est
+    # Word-accurate captions require every scene to map to real TTS word timings.
+    # Never invent estimated timings: fail the render if alignment is incomplete.
+    unmatched = [
+        str(scene.get("index", i + 1))
+        for i, scene in enumerate(scenes)
+        if not scene.get("aligned") or not scene.get("word_timings")
+    ]
+    if unmatched:
+        raise RuntimeError(
+            "Exact subtitle alignment failed for scene(s): "
+            + ", ".join(unmatched)
+            + ". No approximate word timings will be used."
+        )
 
     # Ordering + minimum gaps + clamping.
     prev_end = 0.0
