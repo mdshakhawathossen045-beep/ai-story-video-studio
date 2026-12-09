@@ -1102,7 +1102,7 @@ def generate_video(
         stop_event=stop_event,
         pause_event=pause_event,
         progress_callback=progress_callback,
-  
+    )
     _checkpoint(stop_event, pause_event)
     rows = rows or []
     ok = sum(1 for r in rows if r.get("status") == "downloaded")
