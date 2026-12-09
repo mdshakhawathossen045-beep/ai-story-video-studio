@@ -121,17 +121,19 @@ def _first_visual_line(scene_text: str) -> str:
 
 
 def _atlantis_scene_query(scene_text: str) -> str:
-    """Use distinct underwater search terms for each Atlantis scene."""
+    """Keep every Atlantis shot underwater and tied to the legendary city."""
     text = (scene_text or "").lower()
     if re.search(r"\b(palace|palaces)\b", text):
-        return "underwater golden palace exterior blue ocean"
+        return "underwater golden Atlantis palace exterior blue ocean"
     if re.search(r"\b(towers?|buildings?)\b", text):
-        return "underwater golden city towers architecture"
+        return "underwater golden Atlantis city towers architecture"
     if re.search(r"\b(streets?|roads?)\b", text):
-        return "underwater ancient city streets wide view"
-    if re.search(r"\b(waves?|water|ocean|bubbles|sunbeams?)\b", text):
-        return "clear blue ocean underwater bubbles sunlight"
-    return "underwater golden lost city wide view"
+        return "underwater golden Atlantis city streets wide view"
+    if re.search(r"\b(sunlight|sunbeam|sunbeams|sun)\b", text):
+        return "sunlit underwater golden Atlantis palace city blue water"
+    if re.search(r"\b(waves?|water|ocean|bubbles)\b", text):
+        return "underwater golden Atlantis city blue water floating particles"
+    return "underwater golden Atlantis lost city wide view"
 
 
 def write_visual_query(scene_text: str, max_words: int = 5) -> str:
@@ -208,7 +210,7 @@ def enrich_scenes_with_queries(
     # A subject mentioned only once in the script must still govern every
     # scene. Otherwise early Atlantis scenes get generic ocean/beach footage.
     full_script = " ".join(str(s.get("text") or s.get("narration") or "") for s in scenes)
-    is_atlantis_story = bool(re.search(r"\\batlantis\\b", full_script, re.I))
+    is_atlantis_story = bool(re.search(r"\batlantis\b", full_script, re.I))
     for s in scenes:
         row = dict(s)
         original = row.get("search_query")
@@ -220,7 +222,10 @@ def enrich_scenes_with_queries(
         row["search_query_original"] = original
         # AI Director scenes already contain a scene-specific visual/query.
         # Do not replace that semantic plan with broad keyword heuristics.
-        if row.get("visual") or row.get("ai"):
+        if is_atlantis_story:
+            # Keep the Atlantis subject lock even when an AI visual plan exists.
+            row["search_query"] = smart
+        elif row.get("visual") or row.get("ai"):
             row["search_query"] = str(original or row.get("visual") or smart).strip()
         else:
             row["search_query"] = smart
