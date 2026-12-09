@@ -171,7 +171,12 @@ def enrich_scenes_with_queries(
         original = row.get("search_query")
         smart = write_visual_query(row.get("text", ""))
         row["search_query_original"] = original
-        row["search_query"] = smart
+        # AI Director scenes already contain a scene-specific visual/query.
+        # Do not replace that semantic plan with broad keyword heuristics.
+        if row.get("visual") or row.get("ai"):
+            row["search_query"] = str(original or row.get("visual") or smart).strip()
+        else:
+            row["search_query"] = smart
         out.append(row)
 
     if use_llm:
