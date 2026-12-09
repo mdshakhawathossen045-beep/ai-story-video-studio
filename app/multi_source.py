@@ -35,6 +35,9 @@ class MultiSourceClient:
         min_interval_sec: float = 0.7,
     ):
         self.limiter = RateLimiter(min_interval_sec=min_interval_sec, jitter_sec=0.25)
+        # Keep provider failures visible in the render log instead of silently
+        # turning network/auth/HTML changes into an unexplained empty result.
+        self.last_errors: list[str] = []
         self.mixkit = MixkitClient(limiter=self.limiter)
         self.coverr = CoverrClient(limiter=self.limiter) if enable_coverr else None
         self.wikimedia = WikimediaClient(limiter=self.limiter) if enable_wikimedia else None
@@ -78,6 +81,7 @@ class MultiSourceClient:
         lang: str = "en",
     ) -> list[dict[str, Any]]:
         pool: list[dict[str, Any]] = []
+        self.last_errors = []
         need = max(count * 3, 8)
 
         def add(items: list[dict[str, Any]] | None) -> None:
@@ -89,25 +93,27 @@ class MultiSourceClient:
 
         try:
             add(self.mixkit.find_candidates(query, count=need, used_ids=used_ids, lang=lang))
-        except Exception:
-            pass
+        except Exception as exc:
+            self.last_errors.append(f"Mixkit: {type(exc).__name__}: {exc}")
         if len(pool) < need and self.coverr:
             try:
                 add(self.coverr.find_candidates(query, count=need - len(pool), used_ids=used_ids, lang=lang))
-            except Exception:
-                pass
+            except Exception as exc:
+                self.last_errors.append(f"Coverr: {type(exc).__name__}: {exc}")
         if len(pool) < need and self.pexels_pool:
             for px in self.pexels_pool:
                 try:
                     add(px.find_candidates(query, count=need - len(pool), used_ids=used_ids, lang=lang))
                     break
-                except Exception:
+                except Exception as exc:
+                    self.last_errors.append(f"Pexels: {type(exc).__name__}: {exc}")
                     continue
         if len(pool) < need and self.pixabay_pool:
             for pb in self.pixabay_pool:
                 try:
                     one = pb.find_clip(query, used_ids=used_ids, lang=lang)
-                except Exception:
+                except Exception as exc:
+                    self.last_errors.append(f"Pixabay: {type(exc).__name__}: {exc}")
                     continue
                 if not one:
                     continue
@@ -120,25 +126,29 @@ class MultiSourceClient:
         if len(pool) < need and self.wikimedia:
             try:
                 add(self.wikimedia.find_candidates(query, count=min(3, need - len(pool)), used_ids=used_ids, media="video"))
-            except Exception:
-                pass
+            except Exception as exc:
+                self.last_errors.append(f"Wikimedia video: {type(exc).__name__}: {exc}")
         if len(pool) < max(2, count) and self.archive:
             try:
                 add(self.archive.find_candidates(query, count=2, used_ids=used_ids))
-            except Exception:
-                pass
+            except Exception as exc:
+                self.last_errors.append(f"Internet Archive: {type(exc).__name__}: {exc}")
         # Photo B-roll if still weak
         if len(pool) < count:
             try:
                 add(self.unsplash.find_candidates(query, count=count, used_ids=used_ids))
-            except Exception:
-                pass
+            except Exception as exc:
+                self.last_errors.append(f"Unsplash (photo only): {type(exc).__name__}: {exc}")
             if self.wikimedia:
                 try:
                     add(self.wikimedia.find_candidates(query, count=count, used_ids=used_ids, media="image"))
-                except Exception:
-                    pass
+                except Exception as exc:
+                    self.last_errors.append(f"Wikimedia image: {type(exc).__name__}: {exc}")
         return pool
+
+    def diagnostics(self) -> str:
+        """Human-readable provider diagnostics for the current search."""
+        return "; ".join(self.last_errors) if self.last_errors else "No provider exception; providers returned zero usable candidates."
 
     def find_candidates_for_scene(
         self,

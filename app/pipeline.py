@@ -664,7 +664,9 @@ def fetch_and_download(
                     one = client.find_clip(query, used_ids=used_ids, lang="en")
                     cands = [one] if one else []
             except Exception as e:  # noqa: BLE001
-                _progress(progress_callback, f"Scene {idx} search error: {e}", i + 1, len(scenes))
+                _progress(progress_callback, f"Scene {idx} search error: {type(e).__name__}: {e}", i + 1, len(scenes))
+            if not cands and hasattr(client, "diagnostics"):
+                _progress(progress_callback, f"Scene {idx} provider diagnostics: {client.diagnostics()}", i + 1, len(scenes))
             for c in cands or []:
                 if c.get("id") is not None:
                     used_ids.add(str(c["id"]))
