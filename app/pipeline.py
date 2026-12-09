@@ -1058,12 +1058,12 @@ def _script_caption_setting(script: str) -> tuple[str, bool]:
     """
     text = str(script or "")
     matches = list(re.finditer(
-        r"(?im)^\\s*\\[(?:SUBTITLES?|CAPTIONS?)\\s*:\\s*(ON|OFF)\\s*\\]\\s*$",
+        r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(ON|OFF)\s*\]\s*$",
         text,
     ))
     enabled = bool(matches and matches[-1].group(1).upper() == "ON")
     cleaned = re.sub(
-        r"(?im)^\\s*\\[(?:SUBTITLES?|CAPTIONS?)\\s*:\\s*(?:ON|OFF)\\s*\\]\\s*$\\n?",
+        r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(?:ON|OFF)\s*\]\s*$\n?",
         "",
         text,
     ).strip()
