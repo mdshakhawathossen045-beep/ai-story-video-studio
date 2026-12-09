@@ -38,30 +38,10 @@ def _line_words(scene: dict, max_chars: int) -> list[list[dict[str, Any]]]:
             lines.append(cur)
         return lines
 
-    # No word timings → split text evenly across the scene's duration.
-    text = str(scene.get("narration") or scene.get("text") or "").strip()
-    toks = re.findall(r"\S+", text)
-    if not toks:
-        return []
-    s_start = float(scene.get("start_sec") or scene.get("timeline_start_sec") or 0)
-    s_end = float(scene.get("end_sec") or scene.get("timeline_end_sec") or (s_start + 5))
-    dur = max(0.5, s_end - s_start)
-    lines, cur, chars = [], [], 0
-    per_word = dur / max(1, len(toks))
-    for i, tok in enumerate(toks):
-        add = len(tok) + 1
-        if cur and chars + add > max_chars:
-            lines.append(cur)
-            cur = []
-            chars = 0
-        ws = s_start + i * per_word
-        we = ws + per_word
-        cur.append({"text": tok, "start": ws, "end": min(we, s_end)})
-        chars += add
-    if cur:
-        lines.append(cur)
-    return lines
-
+    raise RuntimeError(
+        "Caption generation requires exact TTS word timings for every scene; "
+        "estimated subtitle timing is disabled."
+    )
 
 def caption_blocks(scenes: list[dict], width: int = 1920, height: int = 1080) -> list[CaptionLine]:
     """Flatten all scenes into caption lines (with word timings)."""

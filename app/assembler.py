@@ -129,9 +129,18 @@ def _prepare_part(
         _run(cmd, label=f"image {src.name}")
         return
 
+    if is_image:
+        raise RuntimeError(
+            f"Still image rejected in strict video-only render: {src.name}"
+        )
+    transition = min(0.22, max(0.08, duration / 8.0))
+    fade_out_start = max(0.0, duration - transition)
     vf = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{height},setsar=1,fps=30,format=yuv420p"
+        f"crop={width}:{height},setsar=1,fps=30,"
+        f"fade=t=in:st=0:d={transition:.3f},"
+        f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+        "format=yuv420p"
     )
     src_dur = _probe_duration(ffmpeg, src)
 
@@ -257,7 +266,7 @@ def assemble_auto(
             "\n".join(f"file '{p.as_posix()}'" for p in parts), encoding="utf-8"
         )
         silent_video = tmp_path / "video_silent.mp4"
-        progress("Concatenating scenes (hard cuts)...", len(usable), total_steps)
+        progress("Joining scenes with cinematic fade transitions...", len(usable), total_steps)
         _run(
             [
                 ffmpeg, "-y", "-f", "concat", "-safe", "0",

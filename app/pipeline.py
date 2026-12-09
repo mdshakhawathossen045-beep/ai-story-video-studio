@@ -188,13 +188,10 @@ def speak_scenes(
     if user_voiceover:
         src = Path(user_voiceover)
         if src.exists():
-            dest = assets / f"user_voiceover{src.suffix.lower()}"
-            shutil.copy2(src, dest)
-            _progress(progress_callback, "Using your voiceover file + word-count timing", 0, 1)
-            scenes, total = alignment.estimate_timeline_splitting(
-                scenes, voice_duration=get_audio_duration_seconds(dest)
+            raise RuntimeError(
+                "Word-accurate subtitles require generated Edge-TTS word timestamps. "
+                "Uploaded voiceovers without word alignment are not accepted in strict-caption mode."
             )
-            return dest, float(total)
 
     if narration_text:
         # Long stories are spoken in ~20 parts across a multi-hour run; each
@@ -240,23 +237,18 @@ def speak_scenes(
                             0,
                         )
                     return narr.path, float(total)
-                # Audio generated but no readable boundaries → split by audio length.
-                scenes, total = alignment.estimate_timeline_splitting(scenes, narr.duration)
-                return narr.path, float(total)
+                raise RuntimeError(
+                    "Edge-TTS generated audio but returned no word timestamps. "
+                    "Exact subtitles cannot be guaranteed, so this render is stopped."
+                )
             except Exception as e:  # noqa: BLE001
                 last_exc = e
                 if attempt < 2:
                     time.sleep(1.5 * (attempt + 1))
-        _progress(
-            progress_callback,
-            f"TTS failed 3× ({last_exc}) — word-count timing for this part",
-            0,
-            1,
+        raise RuntimeError(
+            f"Edge-TTS failed after 3 attempts ({last_exc}). "
+            "No silent or approximate-caption video will be exported."
         )
-
-    aligned, total = alignment.estimate_timeline(scenes)
-    _sync(aligned)
-    return None, float(total)
 
 
 # ---------------------------------------------------------------------------
@@ -539,22 +531,8 @@ def fetch_and_download(
     MAX_REPEAT = 2  # hard cap: never use one clip more than this in a project
     picked_count = 0  # rotation index (spreads variety across hot queries)
     generated_ai_images = 0  # hard cap for Cloudflare image generation per render
-    force_ai_images = os.getenv("CLOUDFLARE_FORCE_AI_IMAGES", "false").strip().lower() in {
-        "1", "true", "yes", "on"
-    }
-    max_ai_images = max(0, int(os.getenv("CLOUDFLARE_MAX_IMAGES", "20")))
-    if force_ai_images:
-        from app.cloudflare_images import is_configured
-        if not is_configured():
-            raise RuntimeError(
-                "AI-only visuals are enabled, but Cloudflare Workers AI credentials are missing."
-            )
-        if len(scenes) > max_ai_images:
-            raise RuntimeError(
-                f"This story needs {len(scenes)} AI images, but the per-render limit is "
-                f"{max_ai_images}. Shorten the script or raise CLOUDFLARE_MAX_IMAGES "
-                "only after checking your Cloudflare allowance."
-            )
+    # Real moving footage only. Image-generation fallbacks are intentionally disabled.
+    force_ai_images = False
 
     def _usable(cands: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Candidates that are fresh across projects AND unused this run AND
@@ -758,102 +736,11 @@ def fetch_and_download(
 
         scene_text = str(scene.get("narration") or scene.get("text") or "")
 
-        # Video search exhausted → use a stock still first, then FLUX.1 Schnell.
-        # Generated images are capped per render to protect the free daily allowance.
-        if not force_ai_images and not picked and hasattr(client, "fetch_fallback_image"):
-            try:
-                img_query = scene.get("search_query") or _content_words(scene_text)
-                if christian:
-                    term = CHRISTIAN_TERMS[idx % len(CHRISTIAN_TERMS)]
-                    if "christian" not in str(img_query):
-                        img_query = f"{term} {img_query} {CHRISTIAN_KEYWORDS}"
-                shot = client.fetch_fallback_image(img_query, used_ids=used_ids)
-                if shot and shot.get("url"):
-                    picked = shot
-                    scene["search_query"] = img_query
-                    scene["_image_fallback"] = True
-                    _mark_picked(shot)
-                    _progress(
-                        progress_callback,
-                        f"Scene {idx} stock-image fallback",
-                        i + 1,
-                        len(scenes),
-                    )
-            except Exception as e:  # noqa: BLE001
-                _progress(progress_callback, f"Scene {idx} stock image fallback failed: {e}",
-                          i + 1, len(scenes))
-
+        # Strict video-only mode: no stock photos or generated still images.
+        # If moving footage is unavailable, the scene remains missing and the
+        # render-level validator below stops the export.
         if not picked:
-            try:
-                from app.cloudflare_images import generate_scene_image, is_configured
-
-                if is_configured() and generated_ai_images < max_ai_images:
-                    # Prefer the director's explicit visual description and scene metadata.
-                    # Keep the narration as context, but instruct FLUX not to invent unrelated subjects.
-                    visual = str(
-                        scene.get("visual") or scene.get("search_query") or _content_words(scene_text)
-                    ).strip()
-                    location = str(scene.get("location") or "").strip()
-                    period = str(scene.get("historical_period") or "").strip()
-                    characters = ", ".join(str(x) for x in (scene.get("characters") or []) if str(x).strip())
-                    objects = ", ".join(str(x) for x in (scene.get("objects") or []) if str(x).strip())
-                    actions = ", ".join(str(x) for x in (scene.get("actions") or []) if str(x).strip())
-                    historical_context = " ".join(
-                        part for part in (period, location) if part
-                    )
-                    history_words = (
-                        "ancient", "medieval", "historical", "century", "bc", "bce",
-                        "ad ", "ce ", "pharaoh", "pyramid", "roman", "greek",
-                        "egypt", "atlantis", "kingdom", "empire", "archaeological"
-                    )
-                    is_historical = bool(historical_context) or any(
-                        word in scene_text.lower() for word in history_words
-                    )
-                    details = "; ".join(
-                        part for part in (
-                            f"historical setting: {historical_context}" if historical_context else "",
-                            f"people: {characters}" if characters else "",
-                            f"objects: {objects}" if objects else "",
-                            f"action: {actions}" if actions else "",
-                        ) if part
-                    )
-                    restrictions = (
-                        "Use historically plausible architecture, clothing, tools and materials. "
-                        "Do not show modern buildings, computers, cars, phones, keyboards, "
-                        "electric lights, or contemporary clothing unless the narration explicitly says so. "
-                        if is_historical else
-                        "Do not add unrelated objects, locations, people, or modern technology "
-                        "that are not supported by this scene's narration. "
-                    )
-                    prompt = (
-                        "Create ONE photorealistic cinematic documentary frame for a video. "
-                        f"Exact scene to depict: {visual}. "
-                        f"Narration context (use only to clarify this exact scene): {scene_text[:700]}. "
-                        f"Scene details: {details or 'No extra details supplied.'} "
-                        f"{restrictions}"
-                        "Show one clear moment, one coherent location, and the main subject/action "
-                        "described above. Do not create a collage, split screen, infographic, "
-                        "text, captions, labels, logos, or watermark. Natural lighting, "
-                        "realistic materials, documentary composition, crop-safe 16:9 framing."
-                    )
-                    image_path = project_dir / "assets" / f"cloudflare_scene_{idx:03d}.png"
-                    _progress(progress_callback, f"Scene {idx} generating AI image with FLUX.1 Schnell...",
-                              i, len(scenes))
-                    generate_scene_image(prompt, image_path)
-                    picked = {
-                        "id": f"cloudflare-flux-{idx}-{hashlib.sha1(prompt.encode('utf-8')).hexdigest()[:8]}",
-                        "source": "cloudflare-flux-1-schnell",
-                        "_local_file": str(image_path),
-                    }
-                    scene["search_query"] = visual or _content_words(scene_text) or "cinematic documentary scene"
-                    scene["_image_fallback"] = True
-                    _mark_picked(picked)
-                    generated_ai_images += 1
-                    _progress(progress_callback, f"Scene {idx} AI image ready ({generated_ai_images}/{max_ai_images})",
-                              i + 1, len(scenes))
-            except Exception as e:  # noqa: BLE001
-                _progress(progress_callback, f"Scene {idx} AI image fallback failed: {e}",
-                          i + 1, len(scenes))
+            _progress(progress_callback, f"Scene {idx} has no matching moving footage", i + 1, len(scenes))
 
         row: dict[str, Any] = {
             "index": idx,
@@ -1220,11 +1107,17 @@ def generate_video(
     ok = sum(1 for r in rows if r.get("status") == "downloaded")
     if ok == 0:
         raise RuntimeError("No scene visuals could be generated or downloaded. Check Cloudflare credentials and image-generation logs.")
-    if os.getenv("CLOUDFLARE_FORCE_AI_IMAGES", "false").strip().lower() in {"1", "true", "yes", "on"} and ok != len(rows):
-        missing = [str(r.get("index")) for r in rows if r.get("status") != "downloaded"]
+    video_exts = {".mp4", ".webm", ".mov", ".mkv", ".m4v"}
+    invalid_visuals = [
+        str(r.get("index"))
+        for r in rows
+        if r.get("status") != "downloaded"
+        or Path(str(r.get("file") or "")).suffix.lower() not in video_exts
+    ]
+    if invalid_visuals or ok != len(rows):
         raise RuntimeError(
-            "AI-only render stopped because one or more scene images are missing. "
-            f"Missing scene numbers: {', '.join(missing)}. No incomplete video will be produced."
+            "Strict video-only render stopped. Every scene must have real moving video footage. "
+            "Missing or still-image scene numbers: " + ", ".join(invalid_visuals)
         )
     _progress(progress_callback, f"{ok}/{len(rows)} scenes have footage", 3, 6) 
     # voice. Scale the downloaded scenes (and scene/caption timings) uniformly
