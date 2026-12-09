@@ -80,15 +80,12 @@ class MultiSourceClient:
         pool: list[dict[str, Any]] = []
         need = max(count * 3, 8)
 
-        
-def add(items: list[dict[str, Any]] | None) -> None:
-    if not items:
-        return
-    for it in items:
-        if isinstance(it, dict):
-            pool.append(it)
-          
-          
+        def add(items: list[dict[str, Any]] | None) -> None:
+            if not items:
+                return
+            for it in items:
+                if isinstance(it, dict):
+                    pool.append(it)
 
         try:
             add(self.mixkit.find_candidates(query, count=need, used_ids=used_ids, lang=lang))
