@@ -48,7 +48,7 @@ def score_clip(candidate: dict[str, Any], scene: dict[str, Any]) -> dict[str, fl
     # or unrelated landscapes. Prefer no clip (then the still-image fallback)
     # over a visually incorrect scene.
     if scene.get("is_atlantis"):
-        aquatic = {"underwater", "submerged", "undersea", "Atlantis", "ocean", "sea"}
+        aquatic = {"underwater", "submerged", "undersea", "atlantis", "ocean", "sea"}
         architecture = {"city", "palace", "building", "buildings", "tower", "towers", "architecture"}
         low_blob = blob.lower()
         has_aquatic = any(term in low_blob for term in aquatic)
