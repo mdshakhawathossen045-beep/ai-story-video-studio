@@ -120,6 +120,20 @@ def _first_visual_line(scene_text: str) -> str:
     return first or lines[0]
 
 
+def _atlantis_scene_query(scene_text: str) -> str:
+    """Use distinct underwater search terms for each Atlantis scene."""
+    text = (scene_text or "").lower()
+    if re.search(r"\b(palace|palaces)\b", text):
+        return "underwater golden palace exterior blue ocean"
+    if re.search(r"\b(towers?|buildings?)\b", text):
+        return "underwater golden city towers architecture"
+    if re.search(r"\b(streets?|roads?)\b", text):
+        return "underwater ancient city streets wide view"
+    if re.search(r"\b(waves?|water|ocean|bubbles|sunbeams?)\b", text):
+        return "clear blue ocean underwater bubbles sunlight"
+    return "underwater golden lost city wide view"
+
+
 def write_visual_query(scene_text: str, max_words: int = 5) -> str:
     """
     Convert a scene (ES or EN) into a short English stock-video query.
@@ -130,6 +144,10 @@ def write_visual_query(scene_text: str, max_words: int = 5) -> str:
 
     text = scene_text.strip()
     header = _first_visual_line(text)
+
+    # Atlantis scenes need different visual searches, not one repeated city query.
+    if re.search(r"\batlantis\b", text, re.I):
+        return _atlantis_scene_query(text)
 
     # Historical subject detection takes priority over generic modern concepts.
     # Use only matches present in this scene, keeping the image tied to its narration.
