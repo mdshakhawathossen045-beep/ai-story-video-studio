@@ -537,6 +537,7 @@ def fetch_and_download(
     usage: dict[str, int] = {}  # how many scenes used each clip this run
     MAX_REPEAT = 2  # hard cap: never use one clip more than this in a project
     picked_count = 0  # rotation index (spreads variety across hot queries)
+    generated_ai_images = 0  # hard cap for Cloudflare image generation per render
 
     def _usable(cands: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Candidates that are fresh across projects AND unused this run AND
@@ -739,8 +740,8 @@ def fetch_and_download(
 
         scene_text = str(scene.get("narration") or scene.get("text") or "")
 
-        # Video search exhausted → use a stock still so the scene stays on-screen
-        # and the voice never repeats another clip's tail.
+        # Video search exhausted → use a stock still first, then FLUX.1 Schnell.
+        # Generated images are capped per render to protect the free daily allowance.
         if not picked and hasattr(client, "fetch_fallback_image"):
             try:
                 img_query = scene.get("search_query") or _content_words(scene_text)
@@ -761,7 +762,42 @@ def fetch_and_download(
                         len(scenes),
                     )
             except Exception as e:  # noqa: BLE001
-                _progress(progress_callback, f"Scene {idx} image fallback failed: {e}",
+                _progress(progress_callback, f"Scene {idx} stock image fallback failed: {e}",
+                          i + 1, len(scenes))
+
+        if not picked:
+            try:
+                from app.cloudflare_images import generate_scene_image, is_configured
+
+                max_ai_images = max(0, int(os.getenv("CLOUDFLARE_MAX_IMAGES", "20")))
+                if is_configured() and generated_ai_images < max_ai_images:
+                    visual = str(
+                        scene.get("visual") or scene.get("search_query") or _content_words(scene_text)
+                    ).strip()
+                    prompt = (
+                        "Create a realistic, cinematic documentary still image for this scene: "
+                        f"{visual}. Scene context: {scene_text[:700]}. "
+                        "Photorealistic, natural lighting, detailed environment, "
+                        "single coherent scene, important subject centered and crop-safe, "
+                        "no text, no captions, no watermark."
+                    )
+                    image_path = project_dir / "assets" / f"cloudflare_scene_{idx:03d}.png"
+                    _progress(progress_callback, f"Scene {idx} generating AI image with FLUX.1 Schnell...",
+                              i, len(scenes))
+                    generate_scene_image(prompt, image_path)
+                    picked = {
+                        "id": f"cloudflare-flux-{idx}-{hashlib.sha1(prompt.encode('utf-8')).hexdigest()[:8]}",
+                        "source": "cloudflare-flux-1-schnell",
+                        "_local_file": str(image_path),
+                    }
+                    scene["search_query"] = visual or _content_words(scene_text) or "cinematic documentary scene"
+                    scene["_image_fallback"] = True
+                    _mark_picked(picked)
+                    generated_ai_images += 1
+                    _progress(progress_callback, f"Scene {idx} AI image ready ({generated_ai_images}/{max_ai_images})",
+                              i + 1, len(scenes))
+            except Exception as e:  # noqa: BLE001
+                _progress(progress_callback, f"Scene {idx} AI image fallback failed: {e}",
                           i + 1, len(scenes))
 
         row: dict[str, Any] = {
