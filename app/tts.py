@@ -165,7 +165,10 @@ def synthesize(
     boundaries: list[tuple[int, int, str]] = []
 
     async def _run() -> None:
-        communicate = edge_tts.Communicate(text, vid, rate=rate, pitch=pitch, volume=volume)
+        communicate = edge_tts.Communicate(
+            text, vid, rate=rate, pitch=pitch, volume=volume,
+            boundary="WordBoundary",
+        )
         async for chunk in communicate.stream():
             if chunk["type"] == "audio":
                 audio_chunks.append(chunk["data"])
