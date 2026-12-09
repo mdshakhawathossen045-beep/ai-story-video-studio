@@ -616,8 +616,8 @@ def fetch_and_download(
             usage[sig] = max(0, usage.get(sig, 0) - 1)
 
     def _open_so_far(cands: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Pick the first available candidate."""
-    return cands[0] if cands else None
+        """Pick the first available candidate."""
+        return cands[0] if cands else None
 
     for i, scene in enumerate(scenes):
         _checkpoint(stop_event, pause_event)
