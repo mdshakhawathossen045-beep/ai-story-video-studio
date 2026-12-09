@@ -82,7 +82,7 @@ def _extract_search_query(scene_text: str, max_words: int = 6) -> str:
 def parse_script(
     script: str,
     max_scenes: int | None = None,
-    max_chars_per_scene: int = 220,
+    max_chars_per_scene: int = 100,
 ) -> list[dict]:
     """
     Parse a story into ordered scenes.
