@@ -96,8 +96,8 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
     },
     "Cinematic": {
         "bold": True, "plain": "#FFFFFF", "highlight": "#FFD700",
-        "outline": "&H00000000", "shadow": "&H96000000",
-        "outline_w": 3, "shadow_w": 1, "spacing": 1, "margin_v": 0.055, "scale": 1.12,
+        "outline": "&H00101828", "shadow": "&H96000000",
+        "outline_w": 4, "shadow_w": 1, "spacing": 1, "margin_v": 0.075, "scale": 1.48,
     },
     "Minimal": {
         "bold": False, "plain": "#F5F5F5", "highlight": "#FFE08A",
