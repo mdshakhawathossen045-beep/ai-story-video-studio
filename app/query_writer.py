@@ -17,7 +17,7 @@ from typing import Any
 # Historical subjects must win over generic words such as "writing" or "travel".
 # This prevents modern-office concepts from hijacking a period documentary scene.
 HISTORICAL_CONCEPT_MAP: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\b(atlantis|lost city of atlantis)\b", re.I), "legendary ancient Atlantis submerged city"),
+    (re.compile(r"\b(atlantis|lost city of atlantis)\b", re.I), "underwater golden Atlantis city grand palace blue ocean"),
     (re.compile(r"\b(pyramid|pyramids|sphinx|pharaoh|ancient egypt|egyptian)\b", re.I), "ancient Egypt pyramids pharaohs"),
     (re.compile(r"\b(nile)\b", re.I), "ancient Nile river boats fertile banks"),
     (re.compile(r"\b(roman|rome|colosseum|caesar)\b", re.I), "ancient Roman city architecture"),
