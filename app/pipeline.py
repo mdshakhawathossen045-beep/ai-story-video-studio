@@ -626,7 +626,7 @@ def fetch_and_download(
         duration = float(scene.get("duration_sec_needed") or scene.get("duration_sec") or 3)
 
         picked: Any | None = None
-        chain = [q for q in _query_chain(scene)]
+        chain = query_chain(scene)
         if christian:
             term = CHRISTIAN_TERMS[idx % len(CHRISTIAN_TERMS)]
             chain = [f"{term} {q} {CHRISTIAN_KEYWORDS}" for q in chain]
