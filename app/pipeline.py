@@ -1053,15 +1053,15 @@ def _plan_and_speak(
 def _script_caption_setting(script: str) -> tuple[str, bool]:
     """Read an explicit subtitle directive and remove it before narration.
 
-    Subtitles are OFF unless the script contains [SUBTITLES: ON].
-    [SUBTITLES: OFF] is accepted for clarity and future compatibility.
+    Subtitles are ON by default. [SUBTITLES: OFF] disables them;
+    [SUBTITLES: ON] is accepted for clarity and explicit enablement.
     """
     text = str(script or "")
     matches = list(re.finditer(
         r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(ON|OFF)\s*\]\s*$",
         text,
     ))
-    enabled = bool(matches and matches[-1].group(1).upper() == "ON")
+    enabled = not matches or matches[-1].group(1).upper() == "ON"
     cleaned = re.sub(
         r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(?:ON|OFF)\s*\]\s*$\n?",
         "",
