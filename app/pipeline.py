@@ -518,10 +518,10 @@ def fetch_and_download(
     videos_dir = project_dir / "videos"
     videos_dir.mkdir(parents=True, exist_ok=True)
 
-    # Every clip this app has EVER downloaded (all projects) is excluded by
-    # default, so each story pulls fresh footage and projects never share clips.
+    # Previously downloaded stock clips may be reused in later renders.
+    # Deduplication is still enforced within this render by run_picked/used_ids.
     used_root = project_dir.parent
-    historic: set[str] = _load_used_registry(used_root)
+    historic: set[str] = set()
     lib = _load_clip_library(used_root)
     lib_dir = used_root / "library"
     rows: list[dict[str, Any]] = []
