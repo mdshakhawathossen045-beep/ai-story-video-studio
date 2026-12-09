@@ -197,7 +197,7 @@ def synthesize(
         tok = (tok or "").strip()
         if not tok:
             continue
-        toks = [t for t in re.split(r"(\s+), tok) if t.strip()]
+        toks = [t for t in re.split(r"(\s+)", tok) if t.strip()]
         if not toks:
             continue
         block_start = offset / 10_000_000.0
