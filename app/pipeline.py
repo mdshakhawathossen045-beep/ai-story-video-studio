@@ -790,7 +790,7 @@ def fetch_and_download(
                         "source": "cloudflare-flux-1-schnell",
                         "_local_file": str(image_path),
                     }
-                    scene["search_query"] = visual or img_query if "img_query" in locals() else visual
+                    scene["search_query"] = visual or _content_words(scene_text) or "cinematic documentary scene"
                     scene["_image_fallback"] = True
                     _mark_picked(picked)
                     generated_ai_images += 1
