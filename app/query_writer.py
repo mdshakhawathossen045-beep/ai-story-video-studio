@@ -205,10 +205,18 @@ def enrich_scenes_with_queries(
 ) -> list[dict[str, Any]]:
     """Attach smart `search_query` (and keep original if any)."""
     out: list[dict[str, Any]] = []
+    # A subject mentioned only once in the script must still govern every
+    # scene. Otherwise early Atlantis scenes get generic ocean/beach footage.
+    full_script = " ".join(str(s.get("text") or s.get("narration") or "") for s in scenes)
+    is_atlantis_story = bool(re.search(r"\\batlantis\\b", full_script, re.I))
     for s in scenes:
         row = dict(s)
         original = row.get("search_query")
-        smart = write_visual_query(row.get("text", ""))
+        if is_atlantis_story:
+            row["is_atlantis"] = True
+            smart = _atlantis_scene_query(row.get("text", ""))
+        else:
+            smart = write_visual_query(row.get("text", ""))
         row["search_query_original"] = original
         # AI Director scenes already contain a scene-specific visual/query.
         # Do not replace that semantic plan with broad keyword heuristics.
