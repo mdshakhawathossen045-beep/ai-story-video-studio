@@ -1050,6 +1050,26 @@ def _plan_and_speak(
     return ai_meta, scenes, narr_path, total
 
 
+def _script_caption_setting(script: str) -> tuple[str, bool]:
+    """Read an explicit subtitle directive and remove it before narration.
+
+    Subtitles are OFF unless the script contains [SUBTITLES: ON].
+    [SUBTITLES: OFF] is accepted for clarity and future compatibility.
+    """
+    text = str(script or "")
+    matches = list(re.finditer(
+        r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(ON|OFF)\s*\]\s*$",
+        text,
+    ))
+    enabled = bool(matches and matches[-1].group(1).upper() == "ON")
+    cleaned = re.sub(
+        r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(?:ON|OFF)\s*\]\s*$\n?",
+        "",
+        text,
+    ).strip()
+    return cleaned, enabled
+
+
 def generate_video(
     script_input: str,
     output_dir: str | Path,
@@ -1088,6 +1108,7 @@ def generate_video(
     _progress(progress_callback, f"Run folder: {project_dir.name}", 0, 1)
 
     script_text = load_script(script_input)
+    script_text, captions = _script_caption_setting(script_text)
     from app.language import LANG_LABELS, detect_language
 
     if not lang:
