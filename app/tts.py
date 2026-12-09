@@ -197,7 +197,7 @@ def synthesize(
         tok = (tok or "").strip()
         if not tok:
             continue
-        toks = [t for t in re.split(r"(\\s+)", tok) if t.strip()]
+        toks = [t for t in re.split(r"(\s+), tok) if t.strip()]
         if not toks:
             continue
         block_start = offset / 10_000_000.0
@@ -217,7 +217,7 @@ def synthesize(
             words.append(WordTiming(tkn, round(start, 3), round(end, 3)))
             t0 += chunk_dur
 
-    if words and (last_end < duration * 0.3 or last_end > duration * 2.5):
+    if words and (words[-1].end < duration * 0.3 or words[-1].end > duration * 2.5):
         words = []
 
     if words:
