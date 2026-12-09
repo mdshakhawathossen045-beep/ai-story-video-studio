@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import time
@@ -538,6 +539,22 @@ def fetch_and_download(
     MAX_REPEAT = 2  # hard cap: never use one clip more than this in a project
     picked_count = 0  # rotation index (spreads variety across hot queries)
     generated_ai_images = 0  # hard cap for Cloudflare image generation per render
+    force_ai_images = os.getenv("CLOUDFLARE_FORCE_AI_IMAGES", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
+    max_ai_images = max(0, int(os.getenv("CLOUDFLARE_MAX_IMAGES", "20")))
+    if force_ai_images:
+        from app.cloudflare_images import is_configured
+        if not is_configured():
+            raise RuntimeError(
+                "AI-only visuals are enabled, but Cloudflare Workers AI credentials are missing."
+            )
+        if len(scenes) > max_ai_images:
+            raise RuntimeError(
+                f"This story needs {len(scenes)} AI images, but the per-render limit is "
+                f"{max_ai_images}. Shorten the script or raise CLOUDFLARE_MAX_IMAGES "
+                "only after checking your Cloudflare allowance."
+            )
 
     def _usable(cands: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Candidates that are fresh across projects AND unused this run AND
@@ -626,7 +643,8 @@ def fetch_and_download(
         duration = float(scene.get("duration_sec_needed") or scene.get("duration_sec") or 3)
 
         picked: Any | None = None
-        chain = query_chain(scene)
+        # In AI-only mode, do not search or reuse stock footage at all.
+        chain = [] if force_ai_images else query_chain(scene)
         if christian:
             term = CHRISTIAN_TERMS[idx % len(CHRISTIAN_TERMS)]
             chain = [f"{term} {q} {CHRISTIAN_KEYWORDS}" for q in chain]
@@ -742,7 +760,7 @@ def fetch_and_download(
 
         # Video search exhausted → use a stock still first, then FLUX.1 Schnell.
         # Generated images are capped per render to protect the free daily allowance.
-        if not picked and hasattr(client, "fetch_fallback_image"):
+        if not force_ai_images and not picked and hasattr(client, "fetch_fallback_image"):
             try:
                 img_query = scene.get("search_query") or _content_words(scene_text)
                 if christian:
@@ -769,7 +787,6 @@ def fetch_and_download(
             try:
                 from app.cloudflare_images import generate_scene_image, is_configured
 
-                max_ai_images = max(0, int(os.getenv("CLOUDFLARE_MAX_IMAGES", "20")))
                 if is_configured() and generated_ai_images < max_ai_images:
                     visual = str(
                         scene.get("visual") or scene.get("search_query") or _content_words(scene_text)
@@ -1143,7 +1160,13 @@ def generate_video(
     rows = rows or []
     ok = sum(1 for r in rows if r.get("status") == "downloaded")
     if ok == 0:
-        raise RuntimeError("No stock footage could be downloaded. Check network / API keys.")
+        raise RuntimeError("No scene visuals could be generated or downloaded. Check Cloudflare credentials and image-generation logs.")
+    if os.getenv("CLOUDFLARE_FORCE_AI_IMAGES", "false").strip().lower() in {"1", "true", "yes", "on"} and ok != len(rows):
+        missing = [str(r.get("index")) for r in rows if r.get("status") != "downloaded"]
+        raise RuntimeError(
+            "AI-only render stopped because one or more scene images are missing. "
+            f"Missing scene numbers: {', '.join(missing)}. No incomplete video will be produced."
+        )
     _progress(progress_callback, f"{ok}/{len(rows)} scenes have footage", 3, 6) 
     # voice. Scale the downloaded scenes (and scene/caption timings) uniformly
     # to exactly span the full narration — the voice is the master clock, and
