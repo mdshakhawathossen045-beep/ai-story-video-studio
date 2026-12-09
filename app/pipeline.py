@@ -532,6 +532,7 @@ def fetch_and_download(
     picked_count = 0  # rotation index (spreads variety across hot queries)
     generated_ai_images = 0  # hard cap for Cloudflare image generation per render
     # Real moving footage only. Image-generation fallbacks are intentionally disabled.
+    force_ai_images = False
 
     def _usable(cands: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Candidates that are fresh across projects AND unused this run AND
