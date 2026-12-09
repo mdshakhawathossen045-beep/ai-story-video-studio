@@ -1262,30 +1262,30 @@ def generate_video(
         )
         caption_path = project_dir / "captions.ass"
 
-    # 6. Music
-    music_path = None
-    if music:
-        from app.music_bed import find_music, synthesize_ambient
+    # 6. Music — mandatory for every Cinematic Story render.
+    # Keep the legacy parameter for UI/API compatibility, but never silently
+    # export a Cinematic Story without its background music.
+    from app.music_bed import find_music, synthesize_ambient
 
-        music_path = find_music(project_dir)
-        if music_path:
-            _progress(progress_callback, f"Music: using {music_path.name}", 4, 6)
-        else:
-            _progress(progress_callback, "Music: synthesizing ambient bed...", 4, 6)
-            if not ffmpeg_available():
-                _progress(progress_callback, "Music skipped (ffmpeg missing)", 4, 6)
-                music_path = None
-            else:
-                mood = "neutral"
-                if ai_meta and ai_meta.get("story"):
-                    mood = str((ai_meta["story"].get("emotions") or ["neutral"])[0] or "neutral")
-                try:
-                    music_path = synthesize_ambient(
-                        get_ffmpeg(), project_dir / "assets" / "music.mp3", max(total_sec, 1.0), mood
-                    )
-                except Exception as e:  # noqa: BLE001
-                    _progress(progress_callback, f"Music synth failed: {e}", 4, 6)
-                    music_path = None
+    music_path = find_music(project_dir)
+    if music_path:
+        _progress(progress_callback, f"Music: using {music_path.name}", 4, 6)
+    else:
+        _progress(progress_callback, "Music: creating a free ambient soundtrack...", 4, 6)
+        if not ffmpeg_available():
+            raise RuntimeError("Background music is required, but FFmpeg is unavailable.")
+        mood = "neutral"
+        if ai_meta and ai_meta.get("story"):
+            mood = str((ai_meta["story"].get("emotions") or ["neutral"])[0] or "neutral")
+        try:
+            music_path = synthesize_ambient(
+                get_ffmpeg(), project_dir / "assets" / "music.mp3", max(total_sec, 1.0), mood
+            )
+        except Exception as e:  # noqa: BLE001
+            raise RuntimeError(f"Required background music could not be created: {e}") from e
+
+    if not music_path or not Path(music_path).is_file() or Path(music_path).stat().st_size < 1000:
+        raise RuntimeError("Required background music is missing or invalid; render stopped.");
 
     # 7. Render
     _checkpoint(stop_event, pause_event)
