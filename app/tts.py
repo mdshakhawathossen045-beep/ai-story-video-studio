@@ -189,33 +189,33 @@ def synthesize(
     out_path.write_bytes(b"".join(audio_chunks))
     duration = _measure_duration(out_path)
 
-    # Edge-TTS streams sentence (or word) boundary blocks with absolute
-    # offsets. For every block we interpolate approximate word-level times,
-    # weighted by word length, so captions can highlight in reading order.
+    # Keep Edge-TTS boundary offsets as the master clock. Most events are
+    # individual words; split only multi-word events proportionally. Do not
+    # push timestamps forward to hide overlaps, which can accumulate drift.
     words: list[WordTiming] = []
-    last_end = 0.0
     for offset, dur, tok in boundaries:
         tok = (tok or "").strip()
         if not tok:
             continue
-        toks = [t for t in re.split(r"(\s+)", tok) if t.strip()]
+        toks = [t for t in re.split(r"(\\s+)", tok) if t.strip()]
         if not toks:
             continue
         block_start = offset / 10_000_000.0
-        block_dur = max(0.05, dur / 10_000_000.0)
+        block_dur = max(0.02, dur / 10_000_000.0)
+        if len(toks) == 1:
+            start = max(0.0, block_start)
+            end = max(start + 0.02, block_start + block_dur)
+            words.append(WordTiming(toks[0], round(start, 3), round(end, 3)))
+            continue
         weights = [max(1.0, len(t) + 1.0) for t in toks]
         total_w = sum(weights)
         t0 = block_start
-        for tkn, w in zip(toks, weights):
-            chunk_dur = block_dur * (w / total_w)
-            start = t0 if t0 >= last_end else last_end
-            end = start + chunk_dur
-            last_end = end
-            t0 += chunk_dur
+        for tkn, weight in zip(toks, weights):
+            chunk_dur = block_dur * (weight / total_w)
+            start = max(0.0, t0)
+            end = max(start + 0.02, t0 + chunk_dur)
             words.append(WordTiming(tkn, round(start, 3), round(end, 3)))
-        # nudge last word of block to actually touch the block end
-        if words:
-            words[-1].end = max(words[-1].end, round(block_start + block_dur, 3))
+            t0 += chunk_dur
 
     if words and (last_end < duration * 0.3 or last_end > duration * 2.5):
         words = []
