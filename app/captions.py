@@ -123,7 +123,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 
 
 # The spoken word highlight cycles through bright colors.
-HIGHLIGHT_PALETTE = ["#00BFFF", "#FF3B30", "#32D74B", "#FFFFFF", "#FFD700", "#FF44E2"]
+HIGHLIGHT_PALETTE = ["#FF3B30", "#32D74B", "#FFD700", "#FFFFFF"]
 
 def _preset_style(name: str) -> dict[str, Any]:
     return dict(CAPTION_STYLES.get(name or "Classic", CAPTION_STYLES["Classic"]))
@@ -178,8 +178,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         text_parts: list[str] = []
         for word_index, w in enumerate(words):
             cs = max(1, int(round((float(w["end"]) - float(w["start"])) * 100)))
-            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[word_index % len(HIGHLIGHT_PALETTE)])
-            text_parts.append(f"{{\\2c{active_hex}&\\kf{cs}}}{_ass_escape(str(w.get('text', '')))}")
+            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[(word_index // 2) % len(HIGHLIGHT_PALETTE)])
+            text_parts.append(f"{{\\b1\\2c{active_hex}&\\kf{cs}}}{_ass_escape(str(w.get('text', '')))}")
             if w is not words[-1]:
                 text_parts.append(" ")
         line = "".join(text_parts)
