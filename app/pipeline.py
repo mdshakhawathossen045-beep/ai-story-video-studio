@@ -788,15 +788,53 @@ def fetch_and_download(
                 from app.cloudflare_images import generate_scene_image, is_configured
 
                 if is_configured() and generated_ai_images < max_ai_images:
+                    # Prefer the director's explicit visual description and scene metadata.
+                    # Keep the narration as context, but instruct FLUX not to invent unrelated subjects.
                     visual = str(
                         scene.get("visual") or scene.get("search_query") or _content_words(scene_text)
                     ).strip()
+                    location = str(scene.get("location") or "").strip()
+                    period = str(scene.get("historical_period") or "").strip()
+                    characters = ", ".join(str(x) for x in (scene.get("characters") or []) if str(x).strip())
+                    objects = ", ".join(str(x) for x in (scene.get("objects") or []) if str(x).strip())
+                    actions = ", ".join(str(x) for x in (scene.get("actions") or []) if str(x).strip())
+                    historical_context = " ".join(
+                        part for part in (period, location) if part
+                    )
+                    history_words = (
+                        "ancient", "medieval", "historical", "century", "bc", "bce",
+                        "ad ", "ce ", "pharaoh", "pyramid", "roman", "greek",
+                        "egypt", "atlantis", "kingdom", "empire", "archaeological"
+                    )
+                    is_historical = bool(historical_context) or any(
+                        word in scene_text.lower() for word in history_words
+                    )
+                    details = "; ".join(
+                        part for part in (
+                            f"historical setting: {historical_context}" if historical_context else "",
+                            f"people: {characters}" if characters else "",
+                            f"objects: {objects}" if objects else "",
+                            f"action: {actions}" if actions else "",
+                        ) if part
+                    )
+                    restrictions = (
+                        "Use historically plausible architecture, clothing, tools and materials. "
+                        "Do not show modern buildings, computers, cars, phones, keyboards, "
+                        "electric lights, or contemporary clothing unless the narration explicitly says so. "
+                        if is_historical else
+                        "Do not add unrelated objects, locations, people, or modern technology "
+                        "that are not supported by this scene's narration. "
+                    )
                     prompt = (
-                        "Create a realistic, cinematic documentary still image for this scene: "
-                        f"{visual}. Scene context: {scene_text[:700]}. "
-                        "Photorealistic, natural lighting, detailed environment, "
-                        "single coherent scene, important subject centered and crop-safe, "
-                        "no text, no captions, no watermark."
+                        "Create ONE photorealistic cinematic documentary frame for a video. "
+                        f"Exact scene to depict: {visual}. "
+                        f"Narration context (use only to clarify this exact scene): {scene_text[:700]}. "
+                        f"Scene details: {details or 'No extra details supplied.'} "
+                        f"{restrictions}"
+                        "Show one clear moment, one coherent location, and the main subject/action "
+                        "described above. Do not create a collage, split screen, infographic, "
+                        "text, captions, labels, logos, or watermark. Natural lighting, "
+                        "realistic materials, documentary composition, crop-safe 16:9 framing."
                     )
                     image_path = project_dir / "assets" / f"cloudflare_scene_{idx:03d}.png"
                     _progress(progress_callback, f"Scene {idx} generating AI image with FLUX.1 Schnell...",

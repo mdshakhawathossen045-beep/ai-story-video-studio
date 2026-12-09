@@ -230,6 +230,9 @@ def _normalize_plan(raw: dict[str, Any], max_scenes: int | None, camera_style: s
                 "semantic_queries": sem[:8],
                 "emotion": str(s.get("emotion") or "").strip(),
                 "location": str(s.get("location") or "").strip(),
+                "historical_period": str(
+                    s.get("historical_period") or (raw.get("story") or {}).get("historical_period") or ""
+                ).strip(),
                 "characters": list(s.get("characters") or []),
                 "objects": list(s.get("objects") or []),
                 "time_of_day": str(s.get("time_of_day") or "unknown").strip(),

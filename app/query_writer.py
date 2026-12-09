@@ -14,6 +14,18 @@ import re
 from typing import Any
 
 
+# Historical subjects must win over generic words such as "writing" or "travel".
+# This prevents modern-office concepts from hijacking a period documentary scene.
+HISTORICAL_CONCEPT_MAP: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(atlantis|lost city of atlantis)\b", re.I), "legendary ancient Atlantis submerged city"),
+    (re.compile(r"\b(pyramid|pyramids|sphinx|pharaoh|ancient egypt|egyptian)\b", re.I), "ancient Egypt pyramids pharaohs"),
+    (re.compile(r"\b(nile)\b", re.I), "ancient Nile river boats fertile banks"),
+    (re.compile(r"\b(roman|rome|colosseum|caesar)\b", re.I), "ancient Roman city architecture"),
+    (re.compile(r"\b(greek|greece|athens|sparta)\b", re.I), "ancient Greek city architecture"),
+    (re.compile(r"\b(medieval|middle ages|knight|castle|kingdom)\b", re.I), "medieval castle village historical setting"),
+    (re.compile(r"\b(ancient|antiquity|civilization|empire|dynasty|archaeolog)\b", re.I), "ancient historical civilization archaeological setting"),
+]
+
 # High-value Spanish / English concept → stock search terms
 CONCEPT_MAP: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(inteligencia artificial|artificial intelligence|\bai\b|chatgpt|gpt)\b", re.I), "technology artificial intelligence"),
@@ -119,6 +131,15 @@ def write_visual_query(scene_text: str, max_words: int = 5) -> str:
     text = scene_text.strip()
     header = _first_visual_line(text)
 
+    # Historical subject detection takes priority over generic modern concepts.
+    # Use only matches present in this scene, keeping the image tied to its narration.
+    historical = [
+        query for pattern, query in HISTORICAL_CONCEPT_MAP
+        if pattern.search(text) or pattern.search(header)
+    ]
+    if historical:
+        return " ".join(dict.fromkeys(" ".join(historical[:2]).split()))[:180]
+
     # Concept hits on full scene (stronger signal)
     concepts: list[str] = []
     for pattern, query in CONCEPT_MAP:
@@ -171,7 +192,12 @@ def enrich_scenes_with_queries(
         original = row.get("search_query")
         smart = write_visual_query(row.get("text", ""))
         row["search_query_original"] = original
-        row["search_query"] = smart
+        # AI Director scenes already contain a scene-specific visual/query.
+        # Do not replace that semantic plan with broad keyword heuristics.
+        if row.get("visual") or row.get("ai"):
+            row["search_query"] = str(original or row.get("visual") or smart).strip()
+        else:
+            row["search_query"] = smart
         out.append(row)
 
     if use_llm:
