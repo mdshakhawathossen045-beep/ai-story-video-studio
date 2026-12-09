@@ -1161,6 +1161,12 @@ def generate_video(
     ok = sum(1 for r in rows if r.get("status") == "downloaded")
     if ok == 0:
         raise RuntimeError("No scene visuals could be generated or downloaded. Check Cloudflare credentials and image-generation logs.")
+    if os.getenv("CLOUDFLARE_FORCE_AI_IMAGES", "false").strip().lower() in {"1", "true", "yes", "on"} and ok != len(rows):
+        missing = [str(r.get("index")) for r in rows if r.get("status") != "downloaded"]
+        raise RuntimeError(
+            "AI-only render stopped because one or more scene images are missing. "
+            f"Missing scene numbers: {', '.join(missing)}. No incomplete video will be produced."
+        )
     _progress(progress_callback, f"{ok}/{len(rows)} scenes have footage", 3, 6) 
     # voice. Scale the downloaded scenes (and scene/caption timings) uniformly
     # to exactly span the full narration — the voice is the master clock, and
