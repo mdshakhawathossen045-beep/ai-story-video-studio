@@ -153,7 +153,7 @@ def rank_for_scene(
         row = dict(c)
         factors = score_clip(row, scene)      
     
-        if factors["relevance"] < 40:
+        if factors["relevance"] < 20:
                 continue
         row["scores"] = factors
         
