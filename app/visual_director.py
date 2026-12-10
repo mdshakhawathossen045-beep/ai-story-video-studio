@@ -49,7 +49,13 @@ def _era_lock(scene: dict[str, Any], story: str) -> tuple[str, str]:
     declared = " ".join(
         str(scene.get(k) or "") for k in ("era", "historical_period", "time_period", "period")
     ).strip()
-    if declared:
+    if declared and declared.lower() not in {"unknown", "unspecified", "none", "n/a"}:
+        if declared.lower() in {"historical", "history"}:
+            return declared, "Use period-accurate clothing, tools, transport, architecture, materials and lighting. Exclude modern objects unless explicitly required by the scene."
+        if declared.lower() == "modern":
+            return declared, "Use present-day locations, clothing, tools, vehicles and technology appropriate to the exact scene."
+        if declared.lower() in {"future", "futuristic"}:
+            return "futuristic", "Use coherent futuristic technology and architecture; do not drift into present-day scenes."
         return declared, f"Respect the explicitly specified era/time period: {declared}."
     if _FUTURE.search(story):
         return "futuristic", "Use coherent futuristic technology and architecture; do not drift into present-day scenes."
