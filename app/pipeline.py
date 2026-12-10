@@ -655,22 +655,8 @@ def fetch_and_download(
             cloudflare_ready = False
 
         if cloudflare_ready:
-            scene_text_for_image = str(
-                scene.get("narration") or scene.get("text") or ""
-            ).strip()
-            visual_parts = [
-                str(scene.get(k) or "").strip()
-                for k in ("visual", "location", "objects", "actions")
-                if scene.get(k)
-            ]
-            prompt_subject = ", ".join(visual_parts) or scene_text_for_image
-            image_prompt = (
-                "Create a distinct cinematic, photorealistic story scene. "
-                f"Exact visual subject: {prompt_subject}. "
-                f"Story context: {scene_text_for_image}. "
-                "Use detailed environments, atmospheric depth, dramatic natural "
-                "lighting and coherent composition. No text, captions, logos or watermark."
-            )
+            from app.image_prompt import build_scene_image_prompt
+            image_prompt = build_scene_image_prompt(scene, scenes)
             image_path = videos_dir / f"{idx:02d}_ai_scene.png"
             try:
                 _progress(
