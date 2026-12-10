@@ -33,8 +33,11 @@ class CaptionChunkTests(unittest.TestCase):
         words = [{"text": "Hello", "start": 0.0, "end": 0.3}]
         ass = build_ass([{"word_timings": words}])
         self.assertIn("Style: Cap,DejaVu Sans", ass)
-        # Cinematic preset has bold enabled.
+        # Cinematic preset has bold enabled and a quick fade/scale pop.
         self.assertIn(",-1,0,0,0,100,100", ass)
+        self.assertIn(r"\\fad(70,90)", ass)
+        self.assertIn(r"\\fscx92\\fscy92", ass)
+        self.assertIn(r"\\t(0,120", ass)
 
 if __name__ == "__main__":
     unittest.main()
