@@ -35,8 +35,8 @@ class CaptionChunkTests(unittest.TestCase):
         self.assertIn("Style: Cap,DejaVu Sans", ass)
         # Cinematic preset has bold enabled.
         self.assertIn(",-1,0,0,0,100,100", ass)
-        self.assertIn("\\\\fad(85,130)", ass)
-        self.assertIn("\\\\fscx88", ass)
+        self.assertIn(r"\fad(85,130)", ass)
+        self.assertIn(r"\fscx88", ass)
 
 if __name__ == "__main__":
     unittest.main()
