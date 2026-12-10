@@ -201,6 +201,20 @@ def write_visual_query(scene_text: str, max_words: int = 5) -> str:
     return "nature landscape"
 
 
+def _underwater_city_query(scene_text: str) -> str:
+    """Create scene-specific searches while retaining an established setting."""
+    text = (scene_text or "").lower()
+    if any(w in text for w in ("light", "glow", "glowing", "illuminat", "shimmer", "mysterious")):
+        return "underwater glowing light ancient ruins"
+    if any(w in text for w in ("fish", "creature", "swim", "marine")):
+        return "underwater fish swimming ancient ruins"
+    if any(w in text for w in ("palace", "palaces")):
+        return "underwater palace ancient city"
+    if any(w in text for w in ("tower", "building", "city")):
+        return "underwater ancient city towers"
+    return "underwater lost city ruins blue ocean"
+
+
 def enrich_scenes_with_queries(
     scenes: list[dict[str, Any]],
     use_llm: bool = False,
@@ -211,12 +225,19 @@ def enrich_scenes_with_queries(
     # scene. Otherwise early Atlantis scenes get generic ocean/beach footage.
     full_script = " ".join(str(s.get("text") or s.get("narration") or "") for s in scenes)
     is_atlantis_story = bool(re.search(r"\batlantis\b", full_script, re.I))
+    underwater_city_story = (
+        any(w in full_script.lower() for w in ("underwater", "undersea", "beneath the ocean", "deep blue ocean"))
+        and any(w in full_script.lower() for w in ("city", "palace", "towers", "civilization"))
+    )
     for s in scenes:
         row = dict(s)
         original = row.get("search_query")
         if is_atlantis_story:
             row["is_atlantis"] = True
             smart = _atlantis_scene_query(row.get("text", ""))
+        elif underwater_city_story:
+            row["is_underwater_city"] = True
+            smart = _underwater_city_query(row.get("text", ""))
         else:
             smart = write_visual_query(row.get("text", ""))
         row["search_query_original"] = original
