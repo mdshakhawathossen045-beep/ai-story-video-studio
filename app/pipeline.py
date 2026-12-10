@@ -147,7 +147,7 @@ def plan_scenes(
         scenes = enrich_scenes_with_queries(scenes, use_llm=False)
         # Infer each scene's delivery profile from its story meaning, even when
         # no paid AI provider is configured. The narration stage consumes these
-        # profiles when it synthesizes scene-by-scene audio.
+        # profiles in the upcoming scene-by-scene audio synthesis stage.
         scenes = apply_voice_profiles(scenes)
     for s in scenes:
         s.setdefault("search_query", "cinematic nature")
