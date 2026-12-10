@@ -119,8 +119,7 @@ def _prepare_part(
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},setsar=1,fps=30,"
-            f"fade=t=in:st=0:d={transition:.3f},"
-            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+            f"{fade_in_filter}{fade_out_filter}"
             "format=yuv420p"
         )
     src_dur = 0.0 if is_image else _probe_duration(ffmpeg, src)
