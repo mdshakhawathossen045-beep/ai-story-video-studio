@@ -29,14 +29,14 @@ _RULES = (
 )
 
 _PROFILES = {
-    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "+0%", "pitch": "+2Hz"},
-    "fear":    {"emotion": "fear", "delivery": "quiet_tense", "rate": "-10%", "pitch": "-2Hz"},
+    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "-2%", "pitch": "+1Hz"},
+    "fear":    {"emotion": "fear", "delivery": "quiet_tense", "rate": "-14%", "pitch": "-2Hz"},
     "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-12%", "pitch": "-2Hz"},
-    "happy":   {"emotion": "happy", "delivery": "bright_warm", "rate": "+2%", "pitch": "+2Hz"},
-    "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+8%", "pitch": "+1Hz"},
-    "calm":    {"emotion": "calm", "delivery": "calm_gentle", "rate": "-8%", "pitch": "-1Hz"},
-    "mystery": {"emotion": "mystery", "delivery": "low_mysterious", "rate": "-10%", "pitch": "-1Hz"},
-    "neutral": {"emotion": "neutral", "delivery": "natural_narration", "rate": "-3%", "pitch": "+0Hz"},
+    "happy":   {"emotion": "happy", "delivery": "bright_warm", "rate": "+1%", "pitch": "+1Hz"},
+    "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+6%", "pitch": "+1Hz"},
+    "calm":    {"emotion": "calm", "delivery": "calm_gentle", "rate": "-9%", "pitch": "-1Hz"},
+    "mystery": {"emotion": "mystery", "delivery": "low_mysterious", "rate": "-12%", "pitch": "-2Hz"},
+    "neutral": {"emotion": "neutral", "delivery": "natural_narration", "rate": "-5%", "pitch": "+0Hz"},
 }
 
 
