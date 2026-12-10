@@ -23,19 +23,10 @@ def _max_chars(width: int, height: int) -> int:
 def _line_words(scene: dict, max_chars: int) -> list[list[dict[str, Any]]]:
     words = scene.get("word_timings") or []
     if words:
-        lines: list[list[dict[str, Any]]] = []
-        cur: list[dict[str, Any]] = []
-        chars = 0
-        for w in words:
-            add = len(str(w.get("text", ""))) + 1
-            if cur and chars + add > max_chars:
-                lines.append(cur)
-                cur = []
-                chars = 0
-            cur.append(w)
-            chars += add
-        if cur:
-            lines.append(cur)
+        # At most three words per on-screen caption; retain exact TTS timings.
+        lines: list[list[dict[str, Any]]] = [
+            words[start:start + 3] for start in range(0, len(words), 3)
+        ]
         return lines
 
     raise RuntimeError(
@@ -106,7 +97,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 HIGHLIGHT_PALETTE = ["#FF3B30", "#32D74B", "#FFD700", "#FFFFFF"]
 
 def _preset_style(name: str) -> dict[str, Any]:
-    return dict(CAPTION_STYLES.get(name or "Classic", CAPTION_STYLES["Classic"]))
+    return dict(CAPTION_STYLES.get(name or "Cinematic", CAPTION_STYLES["Cinematic"]))
 
 
 def _clamp(v: int, lo: int, hi: int) -> int:
@@ -120,7 +111,7 @@ def build_ass(
     highlight: str | None = None,
     plain: str | None = None,
     font: str = "Segoe UI",
-    style: str = "Classic",
+    style: str = "Cinematic",
     size_pct: int = 100,
 ) -> str:
     blocks = caption_blocks(scenes, width, height)
@@ -214,7 +205,7 @@ def write_captions(
     width: int = 1920,
     height: int = 1080,
     font: str = "Segoe UI",
-    style: str = "Classic",
+    style: str = "Cinematic",
     size_pct: int = 100,
 ) -> None:
     project_dir = Path(project_dir)

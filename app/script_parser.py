@@ -9,7 +9,12 @@ SCENE_HEADER_RE = re.compile(
     r"|(?:scene|clip|part)\s*\d+\s*[:.\-–—]\s*(.*?)"
     r")\s*$", re.IGNORECASE,
 )
-DIRECTIVE_RE = re.compile(r"^\s*\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]\s*$", re.I)
+DIRECTIVE_TOKEN_RE = re.compile(r"\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]", re.I)
+DIRECTIVE_RE = re.compile(r"^\s*" + DIRECTIVE_TOKEN_RE.pattern + r"\s*$", re.I)
+
+def strip_caption_directives(text: str) -> str:
+    """Remove caption control tokens wherever they occur, including flattened input."""
+    return re.sub(r"\s*" + DIRECTIVE_TOKEN_RE.pattern + r"\s*", " ", str(text or ""), flags=re.I).strip()
 
 def load_script(path_or_text: str) -> str:
     raw = (path_or_text or "").strip()
@@ -100,7 +105,7 @@ def parse_script(script: str, max_scenes: int | None = None, max_chars_per_scene
 
     Visual headings become search metadata and are never included in narration.
     """
-    script = (script or "").strip()
+    script = strip_caption_directives(script or "").strip()
     if not script:
         return []
     explicit = _explicit_scenes(script)

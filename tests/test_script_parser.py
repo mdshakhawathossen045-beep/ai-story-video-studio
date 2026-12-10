@@ -40,6 +40,13 @@ Perhaps this city was never meant to be found. Its story remains hidden beneath 
         for scene in scenes:
             self.assertNotIn("[SCENE", scene["narration"])
 
+    def test_inline_subtitle_directive_is_removed_from_narration(self):
+        script = "[SCENE 1 — THE SECRET] The lost city slept beneath the waves. [SUBTITLES: ON]"
+        scenes = parse_script(script)
+        self.assertEqual(len(scenes), 1)
+        self.assertEqual(scenes[0]["narration"], "The lost city slept beneath the waves.")
+        self.assertNotIn("SUBTITLES", scenes[0]["narration"])
+
     def test_legacy_scene_heading_is_not_narrated(self):
         scenes = parse_script("Scene 1: underwater palace\nA golden palace appears beneath the waves.\n\nScene 2: ocean floor\nFish swim above ancient stone streets.")
         self.assertEqual(len(scenes), 2)
