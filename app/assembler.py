@@ -88,32 +88,29 @@ def _prepare_part(
         raise RuntimeError(
             f"Unapproved still image rejected in strict render: {src.name}"
         )
-    transition = min(0.22, max(0.08, duration / 8.0))
-    fade_out_start = max(0.0, duration - transition)
     if is_image:
         # Only explicitly tagged Cloudflare-generated scene art reaches here.
-        # Animate the generated artwork with a gentle, continuous camera push.
+        # Alternate slow push-in and pull-back camera moves across scenes.
         frames = max(1, int(round(duration * 30)))
-        scaled_width = int(round(width * 1.18))
-        scaled_height = int(round(height * 1.18))
+        scaled_width = int(round(width * 1.20))
+        scaled_height = int(round(height * 1.20))
+        zoom = (
+            "min(1.0+on*0.00033,1.12)"
+            if seed % 2 == 0
+            else "max(1.12-on*0.00033,1.0)"
+        )
         vf = (
             f"scale={scaled_width}:{scaled_height}:force_original_aspect_ratio=increase,"
             f"crop={scaled_width}:{scaled_height},"
-            f"zoompan=z='min(zoom+0.0008,1.12)':"
+            f"zoompan=z='{zoom}':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
             f"d={frames}:s={width}x{height}:fps=30,"
-            "setsar=1,"
-            f"fade=t=in:st=0:d={transition:.3f},"
-            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
-            "format=yuv420p"
+            "setsar=1,format=yuv420p"
         )
     else:
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-            f"crop={width}:{height},setsar=1,fps=30,"
-            f"fade=t=in:st=0:d={transition:.3f},"
-            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
-            "format=yuv420p"
+            f"crop={width}:{height},setsar=1,fps=30,format=yuv420p"
         )
     src_dur = 0.0 if is_image else _probe_duration(ffmpeg, src)
 
@@ -171,6 +168,69 @@ def _burn_captions(
     if proc.returncode != 0:
         err = (proc.stderr or proc.stdout or "")[-2000:]
         raise RuntimeError(f"burn captions failed (code {proc.returncode}):\n{err}")
+
+
+def _join_with_transitions(
+    ffmpeg: str,
+    parts: list[Path],
+    durations: list[float],
+    out: Path,
+) -> None:
+    """Join scene clips with short cross-dissolves, then fade the final frame."""
+    if not parts:
+        raise ValueError("No scene parts to join.")
+    total = sum(max(0.1, float(d)) for d in durations)
+    if len(parts) == 1:
+        fade_start = max(0.0, total - 0.28)
+        graph = (
+            f"[0:v]settb=AVTB,setpts=PTS-STARTPTS,"
+            f"fade=t=out:st={fade_start:.3f}:d=0.28,format=yuv420p[vout]"
+        )
+    else:
+        transition = min(0.35, max(0.12, min(durations) * 0.18))
+        inputs = []
+        graph_parts = []
+        for i in range(len(parts)):
+            inputs += ["-i", str(parts[i])]
+            graph_parts.append(
+                f"[{i}:v]settb=AVTB,setpts=PTS-STARTPTS,fps=30,format=yuv420p[v{i}]"
+            )
+        previous = "[v0]"
+        for i in range(1, len(parts)):
+            offset = sum(float(d) for d in durations[:i]) - transition * i
+            label = f"[x{i}]"
+            graph_parts.append(
+                f"{previous}[v{i}]xfade=transition=fade:duration={transition:.3f}:"
+                f"offset={max(0.0, offset):.3f}{label}"
+            )
+            previous = label
+        overlap = transition * (len(parts) - 1)
+        fade_start = max(0.0, total - 0.28)
+        graph_parts.append(
+            f"{previous}tpad=stop_mode=clone:stop_duration={overlap:.3f},"
+            f"fade=t=out:st={fade_start:.3f}:d=0.28,format=yuv420p[vout]"
+        )
+        graph = ";".join(graph_parts)
+        _run(
+            [
+                ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                *inputs, "-filter_complex", graph, "-map", "[vout]",
+                "-an", "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
+                "-crf", "20", "-movflags", "+faststart", str(out),
+            ],
+            label="cinematic scene transitions",
+        )
+        return
+
+    _run(
+        [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            "-i", str(parts[0]), "-filter_complex", graph, "-map", "[vout]",
+            "-an", "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
+            "-crf", "20", "-movflags", "+faststart", str(out),
+        ],
+        label="cinematic final fade",
+    )
 
 
 def assemble_auto(
@@ -238,18 +298,10 @@ def assemble_auto(
             )
             parts.append(part)
 
-        list_file = tmp_path / "concat.txt"
-        list_file.write_text(
-            "\n".join(f"file '{p.as_posix()}'" for p in parts), encoding="utf-8"
-        )
         silent_video = tmp_path / "video_silent.mp4"
-        progress("Joining scenes with cinematic fade transitions...", len(usable), total_steps)
-        _run(
-            [
-                ffmpeg, "-y", "-f", "concat", "-safe", "0",
-                "-i", str(list_file), "-c", "copy", str(silent_video),
-            ],
-            label="concat",
+        progress("Joining scenes with cinematic cross-dissolves and camera moves...", len(usable), total_steps)
+        _join_with_transitions(
+            ffmpeg, parts, [duration for _, duration, _, _ in usable], silent_video
         )
 
         video_for_mux = silent_video
