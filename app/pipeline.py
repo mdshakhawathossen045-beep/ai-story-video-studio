@@ -539,6 +539,13 @@ def fetch_and_download(
         not over the per-clip repeat cap (no more 150 copies of one clip)."""
         out: list[dict[str, Any]] = []
         for c in cands or []:
+            # Never select provider photo results or image URLs as scene footage.
+            media_type = str(c.get("media_type") or "").lower()
+            url_path = str(c.get("url") or "").lower().split("?", 1)[0]
+            if media_type in {"image", "photo", "still", "still_image"}:
+                continue
+            if url_path.endswith((".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif")):
+                continue
             sig = _clip_sig(c)
             if (
                 sig
