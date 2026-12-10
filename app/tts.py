@@ -116,10 +116,11 @@ def narration_line(scene: dict) -> str:
             continue
         if re.match(r"(?i)^query\s*:", line):
             continue
-        if re.match(r"(?i)^(scene|clip|part)\s*\d+\s*[:.\-]\s*", line):
-            rest = re.sub(r"(?i)^(scene|clip|part)\s*\d+\s*[:.\-]\s*", "", line).strip()
-            if rest:
-                lines.append(rest)
+        if re.match(r"(?i)^\s*\[(?:scene|clip|part)\s*\d+[^]]*\]\s*$", line):
+            continue
+        if re.match(r"(?i)^\s*\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]\s*$", line):
+            continue
+        if re.match(r"(?i)^(scene|clip|part)\s*\d+\s*[:.\-–—]\s*", line):
             continue
         lines.append(line)
     return " ".join(lines).strip()

@@ -1,140 +1,122 @@
-"""Split a story/script into ordered scenes for video search."""
-
+"""Split a story/script into narration scenes and visual search hints."""
 from __future__ import annotations
-
 import re
 from pathlib import Path
 
-
-SCENE_MARKERS = re.compile(
-    r"(?im)^(?:scene\s*\d+\s*[:.\-]|clip\s*\d+\s*[:.\-]|#\s*\d+\s*[:.\-]|---+\s*$)"
+SCENE_HEADER_RE = re.compile(
+    r"^\s*(?:"
+    r"\[\s*(?:scene|clip|part)\s*\d+\s*[:.\-–—]?\s*(.*?)\s*\]"
+    r"|(?:scene|clip|part)\s*\d+\s*[:.\-–—]\s*(.*?)"
+    r")\s*$", re.IGNORECASE,
 )
-
-
+DIRECTIVE_RE = re.compile(r"^\s*\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]\s*$", re.I)
 
 def load_script(path_or_text: str) -> str:
-    """Load script from a file path, or treat input as raw text."""
-    raw = path_or_text.strip()
+    raw = (path_or_text or "").strip()
     if not raw:
         return ""
     if "\n" not in raw and len(raw) < 240:
-        p = Path(raw)
+        path = Path(raw)
         try:
-            if p.is_file():
-                return p.read_text(encoding="utf-8").strip()
+            if path.is_file():
+                return path.read_text(encoding="utf-8").strip()
         except OSError:
             pass
     return raw
-    
-
 
 def _split_by_paragraphs(text: str) -> list[str]:
-    parts = re.split(r"\n\s*\n+", text)
-    return [p.strip() for p in parts if p.strip()]
-
+    return [p.strip() for p in re.split(r"\n\s*\n+", text) if p.strip()]
 
 def _split_by_sentences(text: str, max_chars: int = 220) -> list[str]:
-    """Group sentences into scene-sized chunks."""
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
-    sentences = [s.strip() for s in sentences if s.strip()]
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
     if not sentences:
         return [text.strip()] if text.strip() else []
-
-    chunks: list[str] = []
-    buf = ""
-    for sent in sentences:
-        if not buf:
-            buf = sent
-        elif len(buf) + 1 + len(sent) <= max_chars:
-            buf = f"{buf} {sent}"
+    chunks, buffer = [], ""
+    for sentence in sentences:
+        if not buffer:
+            buffer = sentence
+        elif len(buffer) + 1 + len(sentence) <= max_chars:
+            buffer = f"{buffer} {sentence}"
         else:
-            chunks.append(buf)
-            buf = sent
-    if buf:
-        chunks.append(buf)
+            chunks.append(buffer)
+            buffer = sentence
+    if buffer:
+        chunks.append(buffer)
     return chunks
 
 def _extract_search_query(scene_text: str, max_words: int = 6) -> str:
-    """Build a stock-video search query from the full scene text."""
-    words = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", scene_text.lower())
-
-    stop = {
-        "the", "and", "for", "with", "that", "this", "was", "were",
-        "are", "is", "in", "on", "at", "to", "of", "a", "an",
-        "as", "by", "from", "it", "its", "they", "their", "he",
-        "she", "his", "her", "we", "you", "but", "or", "be",
-        "been", "being", "have", "has", "had", "will", "would",
-        "could", "should", "along", "still", "also"
-    }
-
-    keywords = []
+    words = re.findall(r"[A-Za-z][A-Za-z'-]{2,}", (scene_text or "").lower())
+    stop = {"the","and","for","with","that","this","was","were","are","is","in","on","at","to","of","a","an","as","by","from","it","its","they","their","he","she","his","her","we","you","but","or","be","been","being","have","has","had","will","would","could","should","along","still","also"}
+    result = []
     for word in words:
-        if word not in stop and word not in keywords:
-            keywords.append(word)
-        if len(keywords) >= max_words:
+        if word not in stop and word not in result:
+            result.append(word)
+        if len(result) >= max_words:
             break
+    return " ".join(result) or "historical documentary"
 
-    return " ".join(keywords) or "historical documentary"
+def _explicit_scenes(script: str) -> list[tuple[str, str]] | None:
+    scenes: list[tuple[str, str]] = []
+    current_visual: str | None = None
+    current_lines: list[str] = []
+    found = False
 
+    def finish() -> None:
+        nonlocal current_visual, current_lines
+        if current_visual is not None:
+            narration = " ".join(x.strip() for x in current_lines if x.strip())
+            scenes.append((current_visual.strip(), narration.strip()))
+        current_visual, current_lines = None, []
 
+    for line in script.replace("\r\n", "\n").replace("\r", "\n").splitlines():
+        stripped = line.strip()
+        if not stripped or DIRECTIVE_RE.match(stripped):
+            continue
+        match = SCENE_HEADER_RE.match(stripped)
+        if match:
+            finish()
+            found = True
+            current_visual = (match.group(1) or match.group(2) or "").strip()
+            continue
+        if current_visual is not None and not re.match(r"^query\s*:", stripped, re.I):
+            current_lines.append(stripped)
+    if not found:
+        return None
+    finish()
+    return scenes
 
+def parse_script(script: str, max_scenes: int | None = None, max_chars_per_scene: int = 220) -> list[dict]:
+    """Parse explicit scene headings, blank-line paragraphs, or plain prose.
 
-def parse_script(
-    script: str,
-    max_scenes: int | None = None,
-    max_chars_per_scene: int = 100,
-) -> list[dict]:
+    Visual headings become search metadata and are never included in narration.
     """
-    Parse a story into ordered scenes.
-
-    Supported formats:
-      1) Explicit markers:
-            Scene 1: city skyline at night
-            Narration text...
-
-            Scene 2: laptop on desk
-            ...
-
-      2) Blank-line paragraphs (each paragraph = one scene)
-
-      3) Plain text (auto-chunk by sentences)
-    """
-    script = script.strip()
+    script = (script or "").strip()
     if not script:
         return []
-
-    scenes: list[str] = []
-
-    # Explicit scene markers
-    if SCENE_MARKERS.search(script):
-        # Split while keeping content after markers
-        parts = re.split(
-            r"(?im)^(?:scene\s*\d+\s*[:.\-]\s*|clip\s*\d+\s*[:.\-]\s*|#\s*\d+\s*[:.\-]\s*|---+\s*$)",
-            script,
-        )
-        # If script starts with marker, first part may be empty
-        for part in parts:
-            part = part.strip()
-            if part:
-                scenes.append(part)
+    explicit = _explicit_scenes(script)
+    if explicit is not None:
+        parsed = explicit
     else:
-        paras = _split_by_paragraphs(script)
-        if len(paras) >= 2:
-            scenes = paras
-        else:
-            scenes = _split_by_sentences(script, max_chars=max_chars_per_scene)
-
-    if max_scenes is not None:
-        scenes = scenes[:max_scenes]
+        # Preserve blank lines: they delimit separate narration paragraphs.
+        # Filtering empty lines here collapses all paragraphs into one scene.
+        lines = [
+            line for line in script.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+            if not DIRECTIVE_RE.match(line.strip())
+        ]
+        clean_text = "\n".join(lines).strip()
+        paragraphs = _split_by_paragraphs(clean_text)
+        chunks = paragraphs if len(paragraphs) >= 2 else _split_by_sentences(clean_text, max_chars_per_scene)
+        parsed = [("", chunk) for chunk in chunks]
 
     result = []
-    for i, text in enumerate(scenes, start=1):
-        query = _extract_search_query(text)
-        result.append(
-            {
-                "index": i,
-                "text": text,
-                "search_query": query,
-            }
-        )
-    return result
+    for visual, narration in parsed:
+        if not narration:
+            continue
+        result.append({
+            "index": len(result) + 1,
+            "text": narration,
+            "narration": narration,
+            "visual": visual,
+            "search_query": _extract_search_query(f"{visual} {narration}".strip()),
+        })
+    return result[:max_scenes] if max_scenes is not None else result

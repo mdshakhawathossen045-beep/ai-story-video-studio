@@ -1,0 +1,45 @@
+import unittest
+from app.script_parser import parse_script
+
+class SceneParserTests(unittest.TestCase):
+    def test_bracketed_scene_headings_are_visual_metadata(self):
+        script = """[SUBTITLES: ON]
+
+[SCENE 1 — DEEP OCEAN]
+Beneath the endless blue ocean, sunlight slowly dances through the water.
+
+[SCENE 2 — UNDERWATER RUINS]
+Strange stone towers rise from the ocean floor, covered with ancient secrets.
+
+[SCENE 3 — MOVING SEA LIFE]
+Small fish swim between broken columns as ocean currents move through the forgotten streets.
+
+[SCENE 4 — ANCIENT PALACE]
+In the distance, a magnificent palace appears, its golden walls glowing beneath the sunlight.
+
+[SCENE 5 — FINAL CINEMATIC SHOT]
+Perhaps this city was never meant to be found. Its story remains hidden beneath the waves, waiting for the world to remember."""
+        scenes = parse_script(script)
+        self.assertEqual(len(scenes), 5)
+        self.assertEqual(scenes[0]["visual"], "DEEP OCEAN")
+        self.assertIn("sunlight slowly dances", scenes[0]["narration"])
+        self.assertNotIn("SCENE 1", scenes[0]["narration"])
+        self.assertNotIn("DEEP OCEAN", scenes[0]["narration"])
+        self.assertIn("underwater ruins", scenes[1]["search_query"])
+
+    def test_legacy_scene_heading_is_not_narrated(self):
+        scenes = parse_script("Scene 1: underwater palace\nA golden palace appears beneath the waves.\n\nScene 2: ocean floor\nFish swim above ancient stone streets.")
+        self.assertEqual(len(scenes), 2)
+        self.assertEqual(scenes[0]["visual"], "underwater palace")
+        self.assertEqual(scenes[0]["text"], "A golden palace appears beneath the waves.")
+
+    def test_plain_paragraphs_still_work(self):
+        scenes = parse_script("The sea is calm.\n\nA ship crosses the horizon.")
+        self.assertEqual(len(scenes), 2)
+        self.assertEqual(scenes[0]["narration"], "The sea is calm.")
+
+    def test_empty_script_returns_no_scenes(self):
+        self.assertEqual(parse_script("  "), [])
+
+if __name__ == "__main__":
+    unittest.main()
