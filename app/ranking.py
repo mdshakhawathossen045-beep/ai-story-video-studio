@@ -47,14 +47,15 @@ def score_clip(candidate: dict[str, Any], scene: dict[str, Any]) -> dict[str, fl
     # Atlantis must not silently fall back to beaches, ships, surface oceans,
     # or unrelated landscapes. Prefer no clip (then the still-image fallback)
     # over a visually incorrect scene.
-    if scene.get("is_atlantis"):
+    if scene.get("is_atlantis") or scene.get("is_underwater_city"):
         aquatic = {"underwater", "submerged", "undersea", "atlantis", "ocean", "sea"}
-        architecture = {"city", "palace", "building", "buildings", "tower", "towers", "architecture"}
         low_blob = blob.lower()
-        has_aquatic = any(term in low_blob for term in aquatic)
-        has_architecture = any(term in low_blob for term in architecture)
-        if not (has_aquatic and has_architecture):
+        if not any(term in low_blob for term in aquatic):
             overlap = 0.0
+        if scene.get("is_atlantis"):
+            architecture = {"city", "palace", "building", "buildings", "tower", "towers", "architecture"}
+            if not any(term in low_blob for term in architecture):
+                overlap = 0.0
 
     emotion = str(scene.get("emotion") or "").lower()
     emo_score = 70.0
