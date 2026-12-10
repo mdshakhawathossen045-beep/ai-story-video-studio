@@ -97,8 +97,13 @@ def parse_script(script: str, max_scenes: int | None = None, max_chars_per_scene
     if explicit is not None:
         parsed = explicit
     else:
-        lines = [x.strip() for x in script.splitlines() if x.strip() and not DIRECTIVE_RE.match(x.strip())]
-        clean_text = "\n".join(lines)
+        # Preserve blank lines: they delimit separate narration paragraphs.
+        # Filtering empty lines here collapses all paragraphs into one scene.
+        lines = [
+            line for line in script.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+            if not DIRECTIVE_RE.match(line.strip())
+        ]
+        clean_text = "\n".join(lines).strip()
         paragraphs = _split_by_paragraphs(clean_text)
         chunks = paragraphs if len(paragraphs) >= 2 else _split_by_sentences(clean_text, max_chars_per_scene)
         parsed = [("", chunk) for chunk in chunks]
