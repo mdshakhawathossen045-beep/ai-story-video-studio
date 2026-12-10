@@ -94,9 +94,11 @@ def _prepare_part(
         # Only explicitly tagged Cloudflare-generated scene art reaches here.
         # Animate the generated artwork with a gentle, continuous camera push.
         frames = max(1, int(round(duration * 30)))
+        scaled_width = int(round(width * 1.18))
+        scaled_height = int(round(height * 1.18))
         vf = (
-            f"scale={width * 1.18}:{height * 1.18}:force_original_aspect_ratio=increase,"
-            f"crop={width * 1.18}:{height * 1.18},"
+            f"scale={scaled_width}:{scaled_height}:force_original_aspect_ratio=increase,"
+            f"crop={scaled_width}:{scaled_height},"
             f"zoompan=z='min(zoom+0.0008,1.12)':"
             f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
             f"d={frames}:s={width}x{height}:fps=30,"
