@@ -10,7 +10,7 @@ on:
       voice:
         description: "Voice (see the Voices dropdown in the desktop app, or run --list-voices)"
         required: false
-        default: "Male 1 (American)"
+        default: "Deep (Documentary)"
       style:
         description: "Footage style"
         required: false
