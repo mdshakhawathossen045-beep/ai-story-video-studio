@@ -721,7 +721,14 @@ def fetch_and_download(
                 })
             continue
 
-        # If Cloudflare credentials are absent, preserve the existing stock-video path.
+        # If Cloudflare credentials are absent, preserve the existing stock-video path
+        # but make the reason visible instead of implying AI images were generated.
+        if not cloudflare_ready and i == 0:
+            _progress(
+                progress_callback,
+                "Cloudflare AI image generation is not configured; using stock-video mode.",
+                0, len(scenes),
+            )
         chain = [] if force_ai_images else query_chain(scene)
         if christian:
             term = CHRISTIAN_TERMS[idx % len(CHRISTIAN_TERMS)]
