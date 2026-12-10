@@ -644,7 +644,84 @@ def fetch_and_download(
         duration = float(scene.get("duration_sec_needed") or scene.get("duration_sec") or 3)
 
         picked: Any | None = None
-        # In AI-only mode, do not search or reuse stock footage at all.
+
+        # Prefer a fresh, scene-specific AI image whenever Cloudflare Workers AI
+        # credentials are configured. Do not silently substitute unrelated stock
+        # footage if image generation fails.
+        try:
+            from app.cloudflare_images import is_configured, generate_scene_image
+            cloudflare_ready = is_configured()
+        except Exception:
+            cloudflare_ready = False
+
+        if cloudflare_ready:
+            scene_text_for_image = str(
+                scene.get("narration") or scene.get("text") or ""
+            ).strip()
+            visual_parts = [
+                str(scene.get(k) or "").strip()
+                for k in ("visual", "location", "objects", "actions")
+                if scene.get(k)
+            ]
+            prompt_subject = ", ".join(visual_parts) or scene_text_for_image
+            image_prompt = (
+                "Create a distinct cinematic, photorealistic story scene. "
+                f"Exact visual subject: {prompt_subject}. "
+                f"Story context: {scene_text_for_image}. "
+                "Use detailed environments, atmospheric depth, dramatic natural "
+                "lighting and coherent composition. No text, captions, logos or watermark."
+            )
+            image_path = videos_dir / f"{idx:02d}_ai_scene.png"
+            try:
+                _progress(
+                    progress_callback,
+                    f"Scene {idx}/{len(scenes)} generating original AI image...",
+                    i, len(scenes),
+                )
+                generate_scene_image(image_prompt, image_path)
+                row = {
+                    "index": idx,
+                    "file": f"videos/{image_path.name}",
+                    "search_query": "AI generated scene",
+                    "duration_sec_needed": duration,
+                    "timeline_start_sec": scene.get("timeline_start_sec", 0),
+                    "timeline_end_sec": scene.get("timeline_end_sec", duration),
+                    "scene_text": scene.get("text", ""),
+                    "status": "downloaded",
+                    "source": "cloudflare_ai",
+                    "media_type": "generated_image",
+                    "generated_still": True,
+                }
+                rows.append(row)
+                scene["search_query"] = "AI generated scene"
+                scene["candidates"] = []
+                scene["selected_index"] = None
+                _progress(
+                    progress_callback,
+                    f"Scene {idx}: original AI image ready",
+                    i + 1, len(scenes),
+                )
+            except Exception as e:  # noqa: BLE001
+                _progress(
+                    progress_callback,
+                    f"Scene {idx} AI image generation failed: {type(e).__name__}: {e}",
+                    i + 1, len(scenes),
+                )
+                rows.append({
+                    "index": idx,
+                    "file": "",
+                    "search_query": "AI image generation failed",
+                    "duration_sec_needed": duration,
+                    "timeline_start_sec": scene.get("timeline_start_sec", 0),
+                    "timeline_end_sec": scene.get("timeline_end_sec", duration),
+                    "scene_text": scene.get("text", ""),
+                    "status": "missing",
+                    "source": "cloudflare_ai",
+                    "media_type": "generated_image",
+                })
+            continue
+
+        # If Cloudflare credentials are absent, preserve the existing stock-video path.
         chain = [] if force_ai_images else query_chain(scene)
         if christian:
             term = CHRISTIAN_TERMS[idx % len(CHRISTIAN_TERMS)]

@@ -78,25 +78,44 @@ def _prepare_part(
     width: int,
     height: int,
     seed: int,
+    allow_generated_still: bool = False,
 ) -> None:
     """Render one scene to an exact-duration, cropped, silent part file."""
     duration = max(0.5, float(duration))
     is_image = src.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
-    if is_image:
+    if is_image and not allow_generated_still:
         raise RuntimeError(
-            f"Still image rejected in strict video-only render: {src.name}"
+            f"Unapproved still image rejected in strict render: {src.name}"
         )
     transition = min(0.22, max(0.08, duration / 8.0))
     fade_out_start = max(0.0, duration - transition)
-    vf = (
-        f"scale={width}:{height}:force_original_aspect_ratio=increase,"
-        f"crop={width}:{height},setsar=1,fps=30,"
-        f"fade=t=in:st=0:d={transition:.3f},"
-        f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
-        "format=yuv420p"
-    )
-    src_dur = _probe_duration(ffmpeg, src)
+    if is_image:
+        # Only explicitly tagged Cloudflare-generated scene art reaches here.
+        # Animate the generated artwork with a gentle, continuous camera push.
+        frames = max(1, int(round(duration * 30)))
+        scaled_width = int(round(width * 1.18))
+        scaled_height = int(round(height * 1.18))
+        vf = (
+            f"scale={scaled_width}:{scaled_height}:force_original_aspect_ratio=increase,"
+            f"crop={scaled_width}:{scaled_height},"
+            f"zoompan=z='min(zoom+0.0008,1.12)':"
+            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+            f"d={frames}:s={width}x{height}:fps=30,"
+            "setsar=1,"
+            f"fade=t=in:st=0:d={transition:.3f},"
+            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+            "format=yuv420p"
+        )
+    else:
+        vf = (
+            f"scale={width}:{height}:force_original_aspect_ratio=increase,"
+            f"crop={width}:{height},setsar=1,fps=30,"
+            f"fade=t=in:st=0:d={transition:.3f},"
+            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+            "format=yuv420p"
+        )
+    src_dur = 0.0 if is_image else _probe_duration(ffmpeg, src)
 
     if src_dur > 0 and src_dur <= duration + 0.5:
         # Source shorter than needed → loop the whole thing.
@@ -111,9 +130,10 @@ def _prepare_part(
         start_args = []
         seek_args = ["-ss", f"{start:.3f}"]
 
+    input_args = ["-loop", "1", "-i", str(src)] if is_image else ["-i", str(src)]
     cmd = [
         ffmpeg, "-y",
-        *start_args, *seek_args, "-i", str(src),
+        *start_args, *seek_args, *input_args,
         "-t", f"{duration:.3f}",
         "-vf", vf,
         "-r", "30",
@@ -176,7 +196,7 @@ def assemble_auto(
             except Exception:
                 pass
 
-    usable: list[tuple[Path, float, int]] = []
+    usable: list[tuple[Path, float, int, bool]] = []
     for i, row in enumerate(clips):
         if row.get("status") != "downloaded":
             continue
@@ -185,7 +205,7 @@ def assemble_auto(
         if not path.exists():
             continue
         dur = float(row.get("duration_sec_needed") or 3.0)
-        usable.append((path, dur, i + 1))
+        usable.append((path, dur, i + 1, bool(row.get("generated_still") and row.get("source") == "cloudflare_ai")))
 
     if not usable:
         raise ValueError("No downloaded clips available to assemble.")
@@ -199,20 +219,23 @@ def assemble_auto(
     narration_dur = _probe_duration(ffmpeg, narration) if narration and narration.exists() else 0.0
     if narration_dur > 0:
         want = narration_dur + 0.2
-        got = sum(d for _, d, _ in usable)
+        got = sum(d for _, d, _, _ in usable)
         if want > got:
-            path, dur, seed = usable[-1]
-            usable[-1] = (path, dur + (want - got), seed)
+            path, dur, seed, generated_still = usable[-1]
+            usable[-1] = (path, dur + (want - got), seed, generated_still)
 
     total_steps = len(usable) + 4
 
     with tempfile.TemporaryDirectory(prefix="svs_assemble_") as tmp:
         tmp_path = Path(tmp)
         parts: list[Path] = []
-        for i, (src, dur, seed) in enumerate(usable, start=1):
+        for i, (src, dur, seed, generated_still) in enumerate(usable, start=1):
             part = tmp_path / f"part_{i:03d}.mp4"
             progress(f"Clip {i}/{len(usable)} → {dur:.1f}s", i - 1, total_steps)
-            _prepare_part(ffmpeg, src, part, dur, width, height, seed)
+            _prepare_part(
+                ffmpeg, src, part, dur, width, height, seed,
+                allow_generated_still=generated_still,
+            )
             parts.append(part)
 
         list_file = tmp_path / "concat.txt"
