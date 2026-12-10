@@ -302,6 +302,23 @@ def synthesize_scenes(
             offset += part_duration
             wav_parts.append(part_wav)
 
+            # A short dramatic breath between scenes makes the narration feel
+            # directed rather than like one uninterrupted synthetic sentence.
+            if index < len(spoken):
+                emotion = str(profile.get("emotion") or "neutral").lower()
+                pause = 0.30 if emotion in {"mystery", "fear", "wonder"} else (
+                    0.24 if emotion in {"sad", "calm"} else 0.16
+                )
+                pause_wav = tmpdir / f"pause_{index:04d}.wav"
+                frames = int(round(44100 * pause))
+                with wave.open(str(pause_wav), "wb") as wf:
+                    wf.setnchannels(2)
+                    wf.setsampwidth(2)
+                    wf.setframerate(44100)
+                    wf.writeframes(bytes(frames * 4))
+                wav_parts.append(pause_wav)
+                offset += pause
+
         concat_list = tmpdir / "concat.txt"
         # FFmpeg resolves concat entries relative to concat.txt. Use absolute
         # paths because TemporaryDirectory may itself have a relative parent.

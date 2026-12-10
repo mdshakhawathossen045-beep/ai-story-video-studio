@@ -332,4 +332,4 @@ VOICES: dict[str, str] = {
     'zu-ZA-ThembaNeural': 'zu-ZA-ThembaNeural',
 }
 
-DEFAULT_LABEL = "Male 1 (American)"
+DEFAULT_LABEL = "Deep (Documentary)"
