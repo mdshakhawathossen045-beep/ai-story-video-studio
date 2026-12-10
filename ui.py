@@ -59,8 +59,9 @@ ACCENT_HOVER = "#CC0000"
 SUCCESS = "#2BA640"
 WARNING = "#FFA400"
 
-STYLES = ["cinematic", "documentary", "horror", "emotional",
-          "motivational", "news", "drone", "vlog", "kids", "noir", "christian"]
+STYLES = ["cinematic", "documentary", "facts", "history", "mystery",
+          "sleeping-story", "horror", "emotional", "motivational",
+          "news", "drone", "vlog", "kids", "noir", "christian"]
 FORMATS = ["16:9", "9:16", "1:1"]
 
 
