@@ -69,8 +69,8 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
         "font": "DejaVu Sans", "bold": True,
         "plain": "#FFFFFF", "highlight": "#FFD700",
         "outline": "&H00101828", "shadow": "&HAA000000",
-        "outline_w": 5, "shadow_w": 2, "spacing": 2,
-        "margin_v": 0.075, "scale": 1.55,
+        "outline_w": 6, "shadow_w": 3, "spacing": 2,
+        "margin_v": 0.075, "scale": 1.9,
     },
     "Minimal": {
         "bold": False, "plain": "#F5F5F5", "highlight": "#FFE08A",
@@ -152,7 +152,15 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         for word_index, w in enumerate(words):
             cs = max(1, int(round((float(w["end"]) - float(w["start"])) * 100)))
             active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[(word_index // 2) % len(HIGHLIGHT_PALETTE)])
-            text_parts.append(f"{{\\b1\\2c{active_hex}&\\kf{cs}}}{_ass_escape(str(w.get('text', '')))}")
+            pop = (
+                r"{\\fad(70,90)\\fscx92\\fscy92\\t(0,120,\\fscx108\\fscy108)"
+                r"\\t(120,210,\\fscx100\\fscy100)}"
+                if word_index == 0 else ""
+            )
+            text_parts.append(
+                pop + f"{{\\b1\\2c{active_hex}&\\kf{cs}}}"
+                + _ass_escape(str(w.get('text', '')))
+            )
             if w is not words[-1]:
                 text_parts.append(" ")
         line = "".join(text_parts)
