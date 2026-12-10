@@ -229,6 +229,113 @@ def synthesize(
     return Narration(path=out_path, duration=float(duration), words=None)
 
 
+
+def synthesize_scenes(
+    scenes: list[dict],
+    out_path: str | Path,
+    voice: str | None = None,
+    lang: str | None = None,
+) -> Narration:
+    """Synthesize each scene with its inferred prosody, then join on one clock.
+
+    Word timings are offset by the decoded duration of each preceding scene,
+    so captions continue to follow the concatenated audio.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+    import wave
+
+    from app.emotion_director import infer_voice_profile
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    spoken = [(scene, narration_line(scene)) for scene in scenes]
+    spoken = [(scene, clean_text_for_tts(text)) for scene, text in spoken if text]
+    if not spoken:
+        raise ValueError("No scene narration text to synthesize")
+
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        try:
+            import imageio_ffmpeg
+            ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception as exc:
+            raise RuntimeError("FFmpeg is required to join scene narration.") from exc
+
+    all_words: list[WordTiming] = []
+    offset = 0.0
+    with tempfile.TemporaryDirectory(prefix="scene_tts_", dir=str(out_path.parent)) as tmp:
+        tmpdir = Path(tmp)
+        wav_parts: list[Path] = []
+        for index, (scene, text) in enumerate(spoken, start=1):
+            profile = scene.get("voice_profile") or infer_voice_profile(scene)
+            part_mp3 = tmpdir / f"scene_{index:04d}.mp3"
+            part_wav = tmpdir / f"scene_{index:04d}.wav"
+            part = synthesize(
+                text, part_mp3, voice=voice, lang=lang,
+                rate=str(profile.get("rate", "-3%")),
+                pitch=str(profile.get("pitch", "+0Hz")),
+            )
+            if not part.words:
+                raise RuntimeError(
+                    f"Scene {scene.get('index', index)} has no word timestamps; "
+                    "scene-by-scene caption sync cannot be guaranteed."
+                )
+            proc = subprocess.run(
+                [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+                 "-i", str(part_mp3), "-ar", "44100", "-ac", "2",
+                 "-c:a", "pcm_s16le", str(part_wav)],
+                capture_output=True, text=True,
+            )
+            if proc.returncode != 0 or not part_wav.exists():
+                raise RuntimeError(
+                    f"Could not normalize scene {scene.get('index', index)} audio: "
+                    f"{(proc.stderr or '')[-1000:]}"
+                )
+            with wave.open(str(part_wav), "rb") as wf:
+                part_duration = wf.getnframes() / float(wf.getframerate())
+            all_words.extend(
+                WordTiming(w.text, round(w.start + offset, 3), round(w.end + offset, 3))
+                for w in part.words
+            )
+            offset += part_duration
+            wav_parts.append(part_wav)
+
+        concat_list = tmpdir / "concat.txt"
+        concat_list.write_text(
+            "".join(f"file '{p.as_posix()}'\\n" for p in wav_parts),
+            encoding="utf-8",
+        )
+        joined_wav = tmpdir / "joined.wav"
+        proc = subprocess.run(
+            [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+             "-f", "concat", "-safe", "0", "-i", str(concat_list),
+             "-c:a", "pcm_s16le", str(joined_wav)],
+            capture_output=True, text=True,
+        )
+        if proc.returncode != 0 or not joined_wav.exists():
+            raise RuntimeError(f"Could not join scene narration: {(proc.stderr or '')[-1000:]}")
+        proc = subprocess.run(
+            [ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+             "-i", str(joined_wav), "-c:a", "libmp3lame", "-b:a", "192k",
+             str(out_path)],
+            capture_output=True, text=True,
+        )
+        if proc.returncode != 0 or not out_path.exists():
+            raise RuntimeError(f"Could not encode final narration: {(proc.stderr or '')[-1000:]}")
+
+    duration = _measure_duration(out_path)
+    if not all_words or duration <= 0:
+        raise RuntimeError("Joined narration has no usable duration or word timings.")
+    # The final MP3 encoder can add a small delay; keep boundary events within
+    # the actual decoded audio duration.
+    all_words = [
+        WordTiming(w.text, max(0.0, w.start), min(duration, max(w.start + 0.02, w.end)))
+        for w in all_words if w.start < duration
+    ]
+    return Narration(path=out_path, duration=float(duration), words=all_words)
+
 def _measure_duration(path: Path) -> float:
     try:
         from mutagen import File as MutagenFile

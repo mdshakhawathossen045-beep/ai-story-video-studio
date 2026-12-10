@@ -141,9 +141,14 @@ def plan_scenes(
         raise ValueError("No scenes found in script.")
 
     from app.query_writer import enrich_scenes_with_queries
+    from app.emotion_director import apply_voice_profiles
 
     if scenes:
         scenes = enrich_scenes_with_queries(scenes, use_llm=False)
+        # Infer each scene's delivery profile from its story meaning, even when
+        # no paid AI provider is configured. The narration stage consumes these
+        # profiles in the upcoming scene-by-scene audio synthesis stage.
+        scenes = apply_voice_profiles(scenes)
     for s in scenes:
         s.setdefault("search_query", "cinematic nature")
 
@@ -206,8 +211,8 @@ def speak_scenes(
                     0,
                     1,
                 )
-                narr = tts.synthesize(
-                    narration_text, assets / f"narration{part_tag}.mp3",
+                narr = tts.synthesize_scenes(
+                    scenes, assets / f"narration{part_tag}.mp3",
                     voice=voice, lang=lang,
                 )
                 _progress(
