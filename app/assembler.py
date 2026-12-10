@@ -83,57 +83,7 @@ def _prepare_part(
     duration = max(0.5, float(duration))
     is_image = src.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
-    if is_image:
-        # A still photo cannot become real footage, so add subtle animated
-        # underwater bubble rings over the slow camera move.
-        frames = max(1, int(duration * 30))
-        base_vf = (
-            f"scale={width * 2}:{height * 2}:force_original_aspect_ratio=increase,"
-            f"crop={width * 2}:{height * 2},"
-            f"zoompan=z='min(zoom+0.0011,1.16)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-            f":d={frames}:s={width}x{height}:fps=30"
-        )
-        bubbles = [
-            ("0.16", "0.90", "4.5", "24", "68"),
-            ("0.31", "0.70", "3.5", "19", "58"),
-            ("0.49", "0.98", "5.5", "31", "76"),
-            ("0.67", "0.82", "3.0", "22", "54"),
-            ("0.83", "0.95", "4.0", "27", "64"),
-            ("0.92", "0.60", "2.5", "17", "48"),
-        ]
-        alphas = []
-        for x, phase, radius, speed, opacity in bubbles:
-            cx = f"(W*{x}+sin(T*0.7+{phase})*W*0.012)"
-            cy = f"(H-mod(T*{speed}+H*{phase},H))"
-            dist = f"hypot(X-{cx},Y-{cy})"
-            alphas.append(f"if(between({dist},{radius},{float(radius)+1.8}),{opacity},0)")
-        alpha_expr = alphas[0]
-        for expr in alphas[1:]:
-            alpha_expr = f"max({alpha_expr},{expr})"
-        filter_complex = (
-            f"[0:v]{base_vf}[base];"
-            f"color=c=black@0.0:s={width}x{height}:r=30:d={duration:.3f},"
-            f"format=rgba,geq=r='255':g='255':b='255':a='{alpha_expr}'[bubbles];"
-            f"[base][bubbles]overlay=shortest=1:format=auto,format=yuv420p[outv]"
-        )
-        cmd = [
-            ffmpeg, "-y",
-            "-loop", "1", "-i", str(src),
-            "-t", f"{duration:.3f}",
-            "-filter_complex", filter_complex,
-            "-map", "[outv]",
-            "-r", "30",
-            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
-            "-movflags", "+faststart", str(dest),
-        ]
-        _run(cmd, label=f"image {src.name}")
-        return
-
-    if is_image:
-        raise RuntimeError(
-            f"Still image rejected in strict video-only render: {src.name}"
-        )
-    transition = min(0.22, max(0.08, duration / 8.0))
+    if is_image:\n        raise RuntimeError(\n            f"Still image rejected in strict video-only render: {src.name}"\n        )\n    transition = min(0.22, max(0.08, duration / 8.0))
     fade_out_start = max(0.0, duration - transition)
     vf = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
