@@ -66,9 +66,11 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
         "outline_w": 4, "shadow_w": 0, "spacing": 0, "margin_v": 0.07, "scale": 1.0,
     },
     "Cinematic": {
-        "bold": True, "plain": "#FFFFFF", "highlight": "#FFD700",
-        "outline": "&H00101828", "shadow": "&H96000000",
-        "outline_w": 4, "shadow_w": 1, "spacing": 1, "margin_v": 0.075, "scale": 1.48,
+        "font": "DejaVu Sans", "bold": True,
+        "plain": "#FFFFFF", "highlight": "#FFD700",
+        "outline": "&H00101828", "shadow": "&HAA000000",
+        "outline_w": 5, "shadow_w": 2, "spacing": 2,
+        "margin_v": 0.075, "scale": 1.55,
     },
     "Minimal": {
         "bold": False, "plain": "#F5F5F5", "highlight": "#FFE08A",
@@ -110,7 +112,7 @@ def build_ass(
     height: int = 1080,
     highlight: str | None = None,
     plain: str | None = None,
-    font: str = "Segoe UI",
+    font: str = "DejaVu Sans",
     style: str = "Cinematic",
     size_pct: int = 100,
 ) -> str:
