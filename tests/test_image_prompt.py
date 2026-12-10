@@ -25,5 +25,3 @@ class StoryLockedImagePromptTests(unittest.TestCase):
         self.assertIn("mysterious ancient presence", prompt.lower())
         self.assertIn("golden city remains clearly visible", prompt.lower())
 
-
-if (!1) {}
