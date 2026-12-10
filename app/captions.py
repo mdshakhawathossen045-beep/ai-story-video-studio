@@ -153,8 +153,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             cs = max(1, int(round((float(w["end"]) - float(w["start"])) * 100)))
             active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[(word_index // 2) % len(HIGHLIGHT_PALETTE)])
             pop = (
-                r"{\\fad(70,90)\\fscx92\\fscy92\\t(0,120,\\fscx108\\fscy108)"
-                r"\\t(120,210,\\fscx100\\fscy100)}"
+                r"{\fad(70,90)\fscx92\fscy92\t(0,120,\fscx108\fscy108)"
+                r"\t(120,210,\fscx100\fscy100)}"
                 if word_index == 0 else ""
             )
             text_parts.append(
