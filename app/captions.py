@@ -23,9 +23,9 @@ def _max_chars(width: int, height: int) -> int:
 def _line_words(scene: dict, max_chars: int) -> list[list[dict[str, Any]]]:
     words = scene.get("word_timings") or []
     if words:
-        # At most three words per on-screen caption; retain exact TTS timings.
+        # At most two words per on-screen caption; retain exact TTS timings.
         lines: list[list[dict[str, Any]]] = [
-            words[start:start + 3] for start in range(0, len(words), 3)
+            words[start:start + 2] for start in range(0, len(words), 2)
         ]
         return lines
 
@@ -70,7 +70,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
         "plain": "#FFFFFF", "highlight": "#FFD700",
         "outline": "&H00101828", "shadow": "&HAA000000",
         "outline_w": 5, "shadow_w": 2, "spacing": 2,
-        "margin_v": 0.075, "scale": 1.55,
+        "margin_v": 0.075, "scale": 1.8,
     },
     "Minimal": {
         "bold": False, "plain": "#F5F5F5", "highlight": "#FFE08A",
@@ -158,7 +158,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         line = "".join(text_parts)
         events.append(
             "Dialogue: 0,"
-            f"{_ass_ts(b['start'])},{_ass_ts(b['end'])},Cap,,0,0,0,,{line}"
+            f"{_ass_ts(b['start'])},{_ass_ts(b['end'])},Cap,,0,0,0,,"
+            f"{{\\fad(85,130)\\fscx88\\fscy88\\t(0,110,\\fscx100\\fscy100)}}{line}"
         )
 
     if not events:
