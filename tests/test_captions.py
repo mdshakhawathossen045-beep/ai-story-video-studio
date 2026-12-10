@@ -14,7 +14,7 @@ class CaptionChunkTests(unittest.TestCase):
         blocks = caption_blocks([{"word_timings": words}])
         self.assertEqual([len(b["words"]) for b in blocks], [3, 3, 1])
         self.assertEqual(blocks[0]["start"], 0)
-        self.assertEqual(blocks[0]["end"], 0.6)
+        self.assertAlmostEqual(blocks[0]["end"], 0.6)
 
     def test_inline_subtitle_directive_is_control_only(self):
         cleaned, enabled = _script_caption_setting("[SCENE 1] Narration. [SUBTITLES: ON]")
