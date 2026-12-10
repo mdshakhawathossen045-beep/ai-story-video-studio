@@ -1,90 +1,162 @@
-"""Scene-aware image prompting with strict story-world continuity."""
+"""General-purpose scene direction for documentary and narrative video images.
 
+The director derives the visual world from each script. It must never assume a
+single subject, location, era, or genre.
+"""
 from __future__ import annotations
 
 import re
 from typing import Any
 
 
+_HISTORICAL = re.compile(
+    r"\b(prehistoric|stone age|ancient|antiquity|medieval|middle ages|"
+    r"renaissance|victorian|roman empire|ancient rome|ancient greece|"
+    r"ancient egypt|pharaoh|dynasty|century|bc|bce|ad|ce|historical|"
+    r"archaeolog(?:y|ical|ist)|civilization|empire|kingdom|samurai|"
+    r"viking|ottoman|mughal|byzantine|aztec|maya|inca)\b",
+    re.I,
+)
+_MODERN = re.compile(
+    r"\b(modern|today|present day|contemporary|current|smartphone|"
+    r"laptop|electric car|skyscraper|social media|modern kitchen|"
+    r"modern technology)\b",
+    re.I,
+)
+_FUTURE = re.compile(
+    r"\b(future|futuristic|sci[- ]?fi|space age|year 2\d{3}|"
+    r"advanced technology|hologram|robotics)\b",
+    re.I,
+)
+_SLEEP = re.compile(r"\b(sleeping story|bedtime|sleep|gentle|peaceful|dream)\b", re.I)
+_MYSTERY = re.compile(r"\b(mystery|mysterious|unknown|unsolved|secret|hidden|shadow|enigma)\b", re.I)
+_DOCUMENTARY = re.compile(r"\b(documentary|research|evidence|discovered|archaeological|study|historian)\b", re.I)
+
+
 def _scene_text(scene: dict[str, Any]) -> str:
     return str(scene.get("narration") or scene.get("text") or "").strip()
 
 
-def build_scene_image_prompt(scene: dict[str, Any], scenes: list[dict[str, Any]]) -> str:
-    """Build an image prompt that preserves the story setting across all scenes."""
-    story = " ".join(_scene_text(item) for item in scenes).lower()
+def _joined(value: Any) -> str:
+    if isinstance(value, (list, tuple)):
+        return ", ".join(str(x) for x in value if str(x).strip())
+    if isinstance(value, dict):
+        return ", ".join(f"{k}: {v}" for k, v in value.items() if str(v).strip())
+    return str(value or "").strip()
+
+
+def _era_lock(scene: dict[str, Any], story: str) -> tuple[str, str]:
+    era = str(scene.get("era") or "").strip().lower()
+    period = str(
+        scene.get("historical_period") or scene.get("time_period") or scene.get("period") or ""
+    ).strip()
+    if era not in {"", "unknown", "unspecified", "none", "n/a"}:
+        if era in {"historical", "history"}:
+            label = period or "historical"
+            return label, (
+                f"Use period-accurate clothing, tools, transport, architecture, materials "
+                f"and lighting for {label}. Exclude modern objects unless explicitly required."
+            )
+        if era == "modern":
+            return "modern", "Use present-day locations, clothing, tools, vehicles and technology appropriate to the exact scene."
+        if era in {"future", "futuristic"}:
+            return "futuristic", "Use coherent futuristic technology and architecture; do not drift into present-day scenes."
+        if era == "fantasy":
+            return "fantasy", "Keep the fantasy world internally consistent and do not add real historical claims."
+        return era, f"Respect the explicitly specified era/time period: {era}."
+    if period and period.lower() not in {"unknown", "unspecified", "none", "n/a"}:
+        if _HISTORICAL.search(period):
+            return period, f"Use period-accurate clothing, tools, transport, architecture and materials for {period}."
+        return period, f"Respect the explicitly specified time period: {period}."
+    if _FUTURE.search(story):
+        return "futuristic", "Use coherent futuristic technology and architecture; do not drift into present-day scenes."
+    if _HISTORICAL.search(story):
+        return "historical", "Use period-accurate clothing, tools, transport, architecture, materials and lighting. Exclude modern objects unless explicitly required by the scene."
+    if _MODERN.search(story):
+        return "modern", "Use present-day locations, clothing, tools, vehicles and technology appropriate to the exact scene."
+    return "unspecified", "Do not invent a specific historical era. Follow only the time period and setting supported by the script."
+
+def _genre_direction(style: str, story: str) -> str:
+    value = (style or "").strip().lower().replace("_", "-")
+    if value in {"sleeping-story", "sleeping story", "bedtime"} or _SLEEP.search(story):
+        return "SLEEPING STORY STYLE: calm, soothing, gentle visual rhythm, soft natural light, peaceful compositions, no sudden horror imagery or aggressive contrast."
+    if value in {"mystery", "noir", "horror"} or _MYSTERY.search(story):
+        return "MYSTERY STYLE: cinematic suspense, selective reveals, atmospheric shadows, intriguing details and controlled tension; do not add supernatural elements unless the script says so."
+    if value in {"history", "historical"} or _HISTORICAL.search(story):
+        return "HISTORY STYLE: documentary-grade historical reconstruction, period accuracy, maps, artifacts, architecture and daily-life details that support the narration."
+    if value in {"facts", "fact", "educational"}:
+        return "FACTS STYLE: clear visual explanations, concrete evidence, close-up details, scientific or historical context when relevant, editorial documentary framing."
+    if value in {"documentary", "news"} or _DOCUMENTARY.search(story):
+        return "DOCUMENTARY STYLE: credible observational imagery, real-world detail, evidence-led visual storytelling, restrained cinematic treatment."
+    return "CINEMATIC STORY STYLE: vivid, story-specific compositions with strong visual progression and consistent visual identity."
+
+
+def build_scene_image_prompt(
+    scene: dict[str, Any],
+    scenes: list[dict[str, Any]],
+    style: str = "cinematic",
+) -> str:
+    """Build a topic-agnostic, scene-specific image prompt with story continuity."""
+    story_parts = [_scene_text(item) for item in scenes]
+    story = " ".join(story_parts)
     current = _scene_text(scene)
-    current_lower = current.lower()
-    all_visual = " ".join(
-        str(scene.get(key) or "").strip()
-        for key in ("visual", "location", "objects", "actions")
+    era, era_instruction = _era_lock(scene, story)
+
+    explicit_visual = _joined(scene.get("visual"))
+    location = _joined(scene.get("location"))
+    characters = _joined(scene.get("characters"))
+    objects = _joined(scene.get("objects"))
+    actions = _joined(scene.get("actions"))
+    camera = _joined(scene.get("camera_notes"))
+
+    details = [
+        item for item in (explicit_visual, location, characters, objects, actions, current)
+        if item
+    ]
+    exact_moment = "; ".join(details) or current or "a scene relevant to the story topic"
+
+    story_context = " ".join(story_parts)
+    if len(story_context) > 600:
+        story_context = story_context[:597].rsplit(" ", 1)[0] + "..."
+
+    continuity = (
+        "Keep recurring people, clothing, important objects, architecture, geography, "
+        "weather and color palette visually consistent across this story. Each scene "
+        "must show a different, narration-specific moment rather than repeating a generic "
+        "establishing shot. Use the scene's actual action and subject as the focal point."
     )
-    subject = all_visual or current
-
-    underwater_city = bool(
-        re.search(r"\b(underwater|undersea|beneath the ocean|deep beneath the ocean)\b", story)
-        and re.search(r"\b(city|palace|towers|civilization|atlantis)\b", story)
-    ) or bool(re.search(r"\batlantis\b", story))
-
-    if underwater_city:
-        setting = (
-            "CONTINUITY LOCK: this entire story takes place in ONE ancient lost city "
-            "deep beneath the ocean. Every scene must visibly remain underwater, with "
-            "deep blue/teal water, suspended particles, bubbles, distant marine life, "
-            "and the SAME ancient golden city architecture: ornate classical stone "
-            "palaces, carved arches, domes, bridges and ancient towers. This is NOT a "
-            "modern surface city."
-        )
-        if re.search(r"\b(light|lights|dark|darkness|went out|extinguished|blackout)\b", current_lower):
-            visual = (
-                "Show the same ancient underwater golden city as the lights suddenly "
-                "go out: its palace windows and golden lamps are extinguished, leaving "
-                "deep blue darkness, a few fading golden glimmers, underwater particles "
-                "and the ancient domes and towers still clearly recognizable."
-            )
-        elif re.search(r"\b(watch|watching|shadow|darkness|ancient|creature|presence)\b", current_lower):
-            visual = (
-                "Show a mysterious shadowy presence watching from a deep underwater "
-                "cavern beyond the same ancient golden city; keep ancient palace towers "
-                "visible in the distance, tense mysterious atmosphere, no modern skyline."
-            )
-        else:
-            visual = (
-                "Show the same breathtaking lost underwater golden city coming alive: "
-                "glowing golden palace windows, ancient domes and ornate towers, "
-                "bridges, shafts of sunlight filtering through blue ocean water, "
-                "bubbles and tiny fish. Wide cinematic establishing shot."
-            )
-        subject = visual + " Scene detail: " + subject
+    if era == "historical":
         exclusions = (
-            "ABSOLUTELY EXCLUDE: modern city, skyscrapers, contemporary glass towers, "
-            "roads, cars, streetlights, street signs, modern buildings, surface skyline, "
-            "Japanese/Chinese signs, text, captions, logos, watermarks, idols or worship statues."
+            "Exclude anachronisms: modern clothing, cars, phones, electric lights, "
+            "glass skyscrapers, modern roads, contemporary signs and modern appliances, "
+            "unless the script explicitly requires them."
         )
+    elif era == "modern":
+        exclusions = (
+            "Do not turn a present-day story into an ancient, medieval or fantasy setting. "
+            "Use contemporary objects and environments only when they fit the narration."
+        )
+    elif era == "futuristic":
+        exclusions = "Do not mix unrelated historical costumes or present-day city details into the future setting."
     else:
-        setting = (
-            "Maintain the same time period, location, characters, costume design, "
-            "architecture and color palette established by the complete story. "
-            "Do not modernize a historical or fantasy setting."
-        )
-        exclusions = (
-            "No unrelated modern skyline, no text, captions, logos, watermarks, "
-            "or worship idols/statues."
-        )
-        visual = f"Depict this exact story moment: {subject}."
+        exclusions = "Do not add unsupported period details, unrelated locations or objects."
 
-    story_context = " ".join(_scene_text(item) for item in scenes)
-    if len(story_context) > 520:
-        story_context = story_context[:517].rsplit(" ", 1)[0] + "..."
+    camera_instruction = f"Camera/composition guidance: {camera}." if camera else (
+        "Use varied documentary camera compositions appropriate to the action: wide establishing "
+        "shots, medium action shots, close-ups of important evidence and environmental details."
+    )
+
     prompt = (
-        "Create one premium cinematic photorealistic film frame, not a collage. "
-        f"{setting} "
-        f"Exact current moment: {visual} "
-        f"Full story context: {story_context}. "
-        "Use rich atmospheric depth, carefully composed foreground/midground/background, "
-        "realistic material detail, dramatic but natural film lighting, volumetric light, "
-        "subtle particles, strong visual storytelling, crisp subject focus, cinematic "
-        "color grading. The image must clearly illustrate this exact scene and match "
-        f"the same story world. {exclusions}"
+        "Create ONE premium cinematic photorealistic documentary film frame, not a collage. "
+        f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
+        f"Era and setting: {era}. {era_instruction} "
+        f"Exact scene to depict: {exact_moment}. "
+        f"Whole-story context for continuity: {story_context}. "
+        f"{continuity} {camera_instruction} "
+        "Use believable materials, natural human proportions, meaningful foreground/midground/"
+        "background, realistic lighting, atmospheric depth and clear subject focus. "
+        "Show the actual subject described; do not replace it with generic scenery. "
+        f"{exclusions} No text, captions, letters, logos, watermarks, decorative borders, "
+        "unrelated modern skylines, or worship imagery."
     )
     return re.sub(r"\s+", " ", prompt).strip()[:2048]

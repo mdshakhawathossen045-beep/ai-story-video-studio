@@ -18,6 +18,10 @@ on:
         options:
           - cinematic
           - documentary
+          - facts
+          - history
+          - mystery
+          - sleeping-story
           - motivational
           - news
           - drone

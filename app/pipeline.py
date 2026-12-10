@@ -656,7 +656,7 @@ def fetch_and_download(
 
         if cloudflare_ready:
             from app.visual_director import build_scene_image_prompt
-            image_prompt = build_scene_image_prompt(scene, scenes)
+            image_prompt = build_scene_image_prompt(scene, scenes, style=style or "cinematic")
             image_path = videos_dir / f"{idx:02d}_ai_scene.png"
             try:
                 _progress(
