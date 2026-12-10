@@ -83,7 +83,11 @@ def _prepare_part(
     duration = max(0.5, float(duration))
     is_image = src.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
-    if is_image:\n        raise RuntimeError(\n            f"Still image rejected in strict video-only render: {src.name}"\n        )\n    transition = min(0.22, max(0.08, duration / 8.0))
+    if is_image:
+        raise RuntimeError(
+            f"Still image rejected in strict video-only render: {src.name}"
+        )
+    transition = min(0.22, max(0.08, duration / 8.0))
     fade_out_start = max(0.0, duration - transition)
     vf = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
