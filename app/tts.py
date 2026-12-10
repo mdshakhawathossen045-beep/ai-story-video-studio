@@ -303,8 +303,10 @@ def synthesize_scenes(
             wav_parts.append(part_wav)
 
         concat_list = tmpdir / "concat.txt"
+        # FFmpeg resolves concat entries relative to concat.txt. Use absolute
+        # paths because TemporaryDirectory may itself have a relative parent.
         concat_list.write_text(
-            "".join(f"file '{p.as_posix()}'\\n" for p in wav_parts),
+            "".join(f"file '{p.resolve().as_posix()}'\n" for p in wav_parts),
             encoding="utf-8",
         )
         joined_wav = tmpdir / "joined.wav"
