@@ -211,8 +211,8 @@ def speak_scenes(
                     0,
                     1,
                 )
-                narr = tts.synthesize(
-                    narration_text, assets / f"narration{part_tag}.mp3",
+                narr = tts.synthesize_scenes(
+                    scenes, assets / f"narration{part_tag}.mp3",
                     voice=voice, lang=lang,
                 )
                 _progress(
