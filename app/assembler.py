@@ -79,6 +79,7 @@ def _prepare_part(
     height: int,
     seed: int,
     allow_generated_still: bool = False,
+    fade_in: bool = True,
 ) -> None:
     """Render one scene to an exact-duration, cropped, silent part file."""
     duration = max(0.5, float(duration))
@@ -88,31 +89,37 @@ def _prepare_part(
         raise RuntimeError(
             f"Unapproved still image rejected in strict render: {src.name}"
         )
-    transition = min(0.22, max(0.08, duration / 8.0))
+    transition = min(0.14, max(0.08, duration / 12.0))
     fade_out_start = max(0.0, duration - transition)
+    fade_in_filter = f"fade=t=in:st=0:d={transition:.3f}," if fade_in else ""
+    fade_out_filter = f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
     if is_image:
-        # Only explicitly tagged Cloudflare-generated scene art reaches here.
-        # Animate the generated artwork with a gentle, continuous camera push.
+        # Alternate cinematic camera movement so consecutive AI scenes do not
+        # all feel like the same still-image push: odd scenes push in, even scenes
+        # gently pull back, with a restrained drifting camera.
         frames = max(1, int(round(duration * 30)))
-        scaled_width = int(round(width * 1.18))
-        scaled_height = int(round(height * 1.18))
+        scaled_width = int(round(width * 1.22))
+        scaled_height = int(round(height * 1.22))
+        zoom_expr = (
+            "min(1.0+on*0.001,1.16)" if seed % 2
+            else "max(1.16-on*0.001,1.0)"
+        )
         vf = (
             f"scale={scaled_width}:{scaled_height}:force_original_aspect_ratio=increase,"
             f"crop={scaled_width}:{scaled_height},"
-            f"zoompan=z='min(zoom+0.0008,1.12)':"
-            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
+            f"zoompan=z='{zoom_expr}':"
+            "x='iw/2-(iw/zoom/2)+sin(on/38)*iw*0.012':"
+            "y='ih/2-(ih/zoom/2)+cos(on/46)*ih*0.008':"
             f"d={frames}:s={width}x{height}:fps=30,"
             "setsar=1,"
-            f"fade=t=in:st=0:d={transition:.3f},"
-            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+            f"{fade_in_filter}{fade_out_filter}"
             "format=yuv420p"
         )
     else:
         vf = (
             f"scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},setsar=1,fps=30,"
-            f"fade=t=in:st=0:d={transition:.3f},"
-            f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+            f"{fade_in_filter}{fade_out_filter}"
             "format=yuv420p"
         )
     src_dur = 0.0 if is_image else _probe_duration(ffmpeg, src)
@@ -235,6 +242,7 @@ def assemble_auto(
             _prepare_part(
                 ffmpeg, src, part, dur, width, height, seed,
                 allow_generated_still=generated_still,
+                fade_in=(i > 1),
             )
             parts.append(part)
 
