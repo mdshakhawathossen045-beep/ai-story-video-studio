@@ -423,7 +423,18 @@ def query_chain(scene: dict[str, Any]) -> list[str]:
         if keywords:
             queries.append(keywords)
 
-    return list(dict.fromkeys(q for q in queries if q))[:5]
+    # Underwater-city footage is rare in free stock libraries. If the exact
+    # palace/ruins query returns nothing, broaden progressively to genuine
+    # underwater moving footage while keeping every fallback underwater.
+    if scene.get("is_underwater_city") or scene.get("is_atlantis"):
+        queries.extend([
+            "underwater ocean blue water bubbles",
+            "underwater fish swimming blue ocean",
+            "underwater coral reef wide shot",
+            "submerged underwater ruins ocean",
+        ])
+
+    return list(dict.fromkeys(q for q in queries if q))[:6]
 
 def _clip_sig(cand: dict[str, Any]) -> str:
     """Stable fingerprint for one clip (provider + id, else provider + url hash)."""
