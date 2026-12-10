@@ -34,7 +34,7 @@ class CaptionChunkTests(unittest.TestCase):
         ass = build_ass([{"word_timings": words}])
         self.assertIn("Style: Cap,Segoe UI", ass)
         # Cinematic preset has bold enabled.
-        self.assertIn(", -1,0,0,0,100,100", ass)
+        self.assertIn(",-1,0,0,0,100,100", ass)
 
 if __name__ == "__main__":
     unittest.main()
