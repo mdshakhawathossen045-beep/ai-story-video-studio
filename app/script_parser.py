@@ -61,6 +61,16 @@ def _explicit_scenes(script: str) -> list[tuple[str, str]] | None:
     current_lines: list[str] = []
     found = False
 
+    # Workflow-dispatch text can be flattened into one line by the UI.
+    # Split every bracketed scene heading onto its own line and start the
+    # following narration on a new line before using the line-based parser.
+    normalized = re.sub(
+        r"(\[\s*(?:scene|clip|part)\s*\d+[^\]]*\])",
+        lambda match: "\n\n" + match.group(1) + "\n",
+        script.replace("\r\n", "\n").replace("\r", "\n"),
+        flags=re.IGNORECASE,
+    )
+
     def finish() -> None:
         nonlocal current_visual, current_lines
         if current_visual is not None:
@@ -68,7 +78,7 @@ def _explicit_scenes(script: str) -> list[tuple[str, str]] | None:
             scenes.append((current_visual.strip(), narration.strip()))
         current_visual, current_lines = None, []
 
-    for line in script.replace("\r\n", "\n").replace("\r", "\n").splitlines():
+    for line in normalized.splitlines():
         stripped = line.strip()
         if not stripped or DIRECTIVE_RE.match(stripped):
             continue
