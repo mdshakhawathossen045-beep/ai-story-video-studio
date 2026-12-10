@@ -105,7 +105,7 @@ def parse_script(script: str, max_scenes: int | None = None, max_chars_per_scene
 
     Visual headings become search metadata and are never included in narration.
     """
-    script = (script or "").strip()
+    script = strip_caption_directives(script or "").strip()
     if not script:
         return []
     explicit = _explicit_scenes(script)
