@@ -270,7 +270,7 @@ def assemble_auto(
                 music=music,
                 out=mixed,
                 duck_spans=duck_spans,
-                length=float(sum(d for _, d, _ in usable)),
+                length=float(sum(d for _, d, _, _ in usable)),
             )
             _mux(ffmpeg, video_for_mux, mixed, out_path)
         else:
