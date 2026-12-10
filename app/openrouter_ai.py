@@ -102,11 +102,16 @@ Language hint: {language_hint}
 {limit}
 
 Requirements:
-1) Story understanding: genre, emotions, locations, characters, actions, objects, time_of_day, weather, historical_period, narrative_summary.
-2) Natural scene detection by story beats (NOT fixed seconds).
-3) For each scene provide:
+1) Story understanding: topic, genre, emotions, locations, characters, actions, objects, time_of_day, weather, era, historical_period, factual_status (documented|legend|fiction|mixed|unknown), and narrative_summary.
+2) Treat the selected style as the video's storytelling genre/presentation mode, not as a fixed subject. Support documentary, facts, history, mystery, sleeping-story, and general cinematic stories.
+3) Infer the visual era from the script. Preserve historical settings when historical; preserve present-day settings when modern; use futuristic settings only when the script calls for them. Never force Atlantis, ancient cities, cooking, or any other fixed subject into unrelated scripts.
+4) Natural scene detection by story beats (NOT fixed seconds). Give each scene a distinct concrete visual event or piece of evidence; avoid repeating generic scenery.
+5) For each scene provide:
    - narration (keep original language)
-   - visual (English description)
+   - visual (specific English description of the exact event/action/evidence, not a generic background)
+   - era
+   - historical_period
+   - factual_status
    - emotion
    - location
    - characters (list of names)
@@ -114,7 +119,7 @@ Requirements:
    - time_of_day (morning/afternoon/evening/night/unknown)
    - weather (clear/rain/fog/storm/snow/unknown)
    - actions
-   - semantic_queries: 4–6 English stock search phrases (meaning-based, cinematic)
+   - semantic_queries: 4–6 English visual search phrases (meaning-based, specific to the scene and correct era),
    - search_query: best single English query
    - camera_notes
    - sfx: list of sound effect keywords (footsteps, rain, door, etc.)
@@ -140,7 +145,10 @@ Script:
 JSON schema:
 {{
   "story": {{
+    "topic": "string",
     "genre": "string",
+    "era": "historical|modern|futuristic|fantasy|unspecified",
+    "factual_status": "documented|legend|fiction|mixed|unknown",
     "emotions": ["string"],
     "locations": ["string"],
     "characters": [{{"name":"","age_range":"","hair":"","clothes":"","ethnicity":"","body_type":""}}],
@@ -163,6 +171,9 @@ JSON schema:
       "index": 1,
       "narration": "",
       "visual": "",
+      "era": "historical|modern|futuristic|fantasy|unspecified",
+      "historical_period": "",
+      "factual_status": "documented|legend|fiction|mixed|unknown",
       "emotion": "",
       "location": "",
       "characters": [],
@@ -232,6 +243,10 @@ def _normalize_plan(raw: dict[str, Any], max_scenes: int | None, camera_style: s
                 "location": str(s.get("location") or "").strip(),
                 "historical_period": str(
                     s.get("historical_period") or (raw.get("story") or {}).get("historical_period") or ""
+                ).strip(),
+                "era": str(s.get("era") or (raw.get("story") or {}).get("era") or "").strip(),
+                "factual_status": str(
+                    s.get("factual_status") or (raw.get("story") or {}).get("factual_status") or "unknown"
                 ).strip(),
                 "characters": list(s.get("characters") or []),
                 "objects": list(s.get("objects") or []),
