@@ -10,27 +10,27 @@ from typing import Any
 
 
 _HISTORICAL = re.compile(
-    r"\\b(prehistoric|stone age|ancient|antiquity|medieval|middle ages|"
+    r"\b(prehistoric|stone age|ancient|antiquity|medieval|middle ages|"
     r"renaissance|victorian|roman empire|ancient rome|ancient greece|"
     r"ancient egypt|pharaoh|dynasty|century|bc|bce|ad|ce|historical|"
     r"archaeolog(?:y|ical|ist)|civilization|empire|kingdom|samurai|"
-    r"viking|ottoman|mughal|byzantine|aztec|maya|inca)\\b",
+    r"viking|ottoman|mughal|byzantine|aztec|maya|inca)\b",
     re.I,
 )
 _MODERN = re.compile(
-    r"\\b(modern|today|present day|contemporary|current|smartphone|"
-    r"laptop|electric car| skyscraper|social media|modern kitchen|"
-    r"modern technology)\\b",
+    r"\b(modern|today|present day|contemporary|current|smartphone|"
+    r"laptop|electric car|skyscraper|social media|modern kitchen|"
+    r"modern technology)\b",
     re.I,
 )
 _FUTURE = re.compile(
-    r"\\b(future|futuristic|sci[- ]?fi|space age|year 2\\d{3}|"
-    r"advanced technology|hologram|robotics)\\b",
+    r"\b(future|futuristic|sci[- ]?fi|space age|year 2\d{3}|"
+    r"advanced technology|hologram|robotics)\b",
     re.I,
 )
-_SLEEP = re.compile(r"\\b(sleeping story|bedtime|sleep|gentle|peaceful|dream)\\b", re.I)
-_MYSTERY = re.compile(r"\\b(mystery|mysterious|unknown|unsolved|secret|hidden|shadow|enigma)\\b", re.I)
-_DOCUMENTARY = re.compile(r"\\b(documentary|research|evidence|discovered|archaeological|study|historian)\\b", re.I)
+_SLEEP = re.compile(r"\b(sleeping story|bedtime|sleep|gentle|peaceful|dream)\b", re.I)
+_MYSTERY = re.compile(r"\b(mystery|mysterious|unknown|unsolved|secret|hidden|shadow|enigma)\b", re.I)
+_DOCUMENTARY = re.compile(r"\b(documentary|research|evidence|discovered|archaeological|study|historian)\b", re.I)
 
 
 def _scene_text(scene: dict[str, Any]) -> str:
@@ -43,10 +43,6 @@ def _joined(value: Any) -> str:
     if isinstance(value, dict):
         return ", ".join(f"{k}: {v}" for k, v in value.items() if str(v).strip())
     return str(value or "").strip()
-
-
-def _first_match(pattern: re.Pattern[str], *texts: str) -> bool:
-    return any(pattern.search(text or "") for text in texts)
 
 
 def _era_lock(scene: dict[str, Any], story: str) -> tuple[str, str]:
@@ -147,4 +143,4 @@ def build_scene_image_prompt(
         f"{exclusions} No text, captions, letters, logos, watermarks, decorative borders, "
         "unrelated modern skylines, or worship imagery."
     )
-    return re.sub(r"\\s+", " ", prompt).strip()[:2048]
+    return re.sub(r"\s+", " ", prompt).strip()[:2048]
