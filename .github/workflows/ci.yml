@@ -18,4 +18,6 @@ jobs:
       - name: Byte-compile modules
         run: python -m compileall -q app ui.py main.py
       - name: Import smoke test
-        run: python -c "import app.keychain, app.captions, app.language; print('imports ok')"
+        run: python -c "import app.keychain, app.captions, app.language, app.script_parser; print('imports ok')"
+      - name: Scene parser regression tests
+        run: python -m unittest discover -s tests -v
