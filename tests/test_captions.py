@@ -26,13 +26,13 @@ class CaptionChunkTests(unittest.TestCase):
 
     def test_still_images_are_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(RuntimeError, "Still image rejected"):
+            with self.assertRaisesRegex(RuntimeError, "still image rejected"):
                 _prepare_part("ffmpeg", Path(tmp) / "photo.jpg", Path(tmp) / "out.mp4", 1, 1920, 1080, 0)
 
     def test_default_ass_style_is_bold_cinematic(self):
         words = [{"text": "Hello", "start": 0.0, "end": 0.3}]
         ass = build_ass([{"word_timings": words}])
-        self.assertIn("Style: Cap,Segoe UI", ass)
+        self.assertIn("Style: Cap,DejaVu Sans", ass)
         # Cinematic preset has bold enabled.
         self.assertIn(",-1,0,0,0,100,100", ass)
 
