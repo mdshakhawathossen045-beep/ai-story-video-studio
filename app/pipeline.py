@@ -940,24 +940,15 @@ def _plan_and_speak(
 
 
 def _script_caption_setting(script: str) -> tuple[str, bool]:
-    """Read an explicit subtitle directive and remove it before narration.
-
-    Subtitles are ON by default. [SUBTITLES: OFF] disables them;
-    [SUBTITLES: ON] is accepted for clarity and explicit enablement.
-    """
+    """Read and remove subtitle directives even when workflow input is flattened."""
     text = str(script or "")
-    matches = list(re.finditer(
-        r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(ON|OFF)\s*\]\s*$",
-        text,
-    ))
+    directive = re.compile(r"\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(ON|OFF)\s*\]", re.I)
+    matches = list(directive.finditer(text))
     enabled = not matches or matches[-1].group(1).upper() == "ON"
-    cleaned = re.sub(
-        r"(?im)^\s*\[(?:SUBTITLES?|CAPTIONS?)\s*:\s*(?:ON|OFF)\s*\]\s*$\n?",
-        "",
-        text,
-    ).strip()
+    cleaned = directive.sub(" ", text)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r" *\n *", "\n", cleaned).strip()
     return cleaned, enabled
-
 
 def generate_video(
     script_input: str,
@@ -980,7 +971,7 @@ def generate_video(
     max_part_words: int = 550,
     lang: str | None = None,
     christian: bool = False,
-    caption_style: str = "Classic",
+    caption_style: str = "Cinematic",
     caption_size: int = 100,
     picker: Picker | None = None,
     stop_event=None,
