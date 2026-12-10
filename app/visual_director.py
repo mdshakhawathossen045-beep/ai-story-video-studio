@@ -73,11 +73,14 @@ def build_scene_image_prompt(scene: dict[str, Any], scenes: list[dict[str, Any]]
         )
         visual = f"Depict this exact story moment: {subject}."
 
+    story_context = " ".join(_scene_text(item) for item in scenes)
+    if len(story_context) > 520:
+        story_context = story_context[:517].rsplit(" ", 1)[0] + "..."
     prompt = (
         "Create one premium cinematic photorealistic film frame, not a collage. "
         f"{setting} "
         f"Exact current moment: {visual} "
-        f"Full story context: {' '.join(_scene_text(item) for item in scenes)}. "
+        f"Full story context: {story_context}. "
         "Use rich atmospheric depth, carefully composed foreground/midground/background, "
         "realistic material detail, dramatic but natural film lighting, volumetric light, "
         "subtle particles, strong visual storytelling, crisp subject focus, cinematic "
