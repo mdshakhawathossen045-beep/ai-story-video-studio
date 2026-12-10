@@ -46,17 +46,28 @@ def _joined(value: Any) -> str:
 
 
 def _era_lock(scene: dict[str, Any], story: str) -> tuple[str, str]:
-    declared = " ".join(
-        str(scene.get(k) or "") for k in ("era", "historical_period", "time_period", "period")
+    era = str(scene.get("era") or "").strip().lower()
+    period = str(
+        scene.get("historical_period") or scene.get("time_period") or scene.get("period") or ""
     ).strip()
-    if declared and declared.lower() not in {"unknown", "unspecified", "none", "n/a"}:
-        if declared.lower() in {"historical", "history"}:
-            return declared, "Use period-accurate clothing, tools, transport, architecture, materials and lighting. Exclude modern objects unless explicitly required by the scene."
-        if declared.lower() == "modern":
-            return declared, "Use present-day locations, clothing, tools, vehicles and technology appropriate to the exact scene."
-        if declared.lower() in {"future", "futuristic"}:
+    if era not in {"", "unknown", "unspecified", "none", "n/a"}:
+        if era in {"historical", "history"}:
+            label = period or "historical"
+            return label, (
+                f"Use period-accurate clothing, tools, transport, architecture, materials "
+                f"and lighting for {label}. Exclude modern objects unless explicitly required."
+            )
+        if era == "modern":
+            return "modern", "Use present-day locations, clothing, tools, vehicles and technology appropriate to the exact scene."
+        if era in {"future", "futuristic"}:
             return "futuristic", "Use coherent futuristic technology and architecture; do not drift into present-day scenes."
-        return declared, f"Respect the explicitly specified era/time period: {declared}."
+        if era == "fantasy":
+            return "fantasy", "Keep the fantasy world internally consistent and do not add real historical claims."
+        return era, f"Respect the explicitly specified era/time period: {era}."
+    if period and period.lower() not in {"unknown", "unspecified", "none", "n/a"}:
+        if _HISTORICAL.search(period):
+            return period, f"Use period-accurate clothing, tools, transport, architecture and materials for {period}."
+        return period, f"Respect the explicitly specified time period: {period}."
     if _FUTURE.search(story):
         return "futuristic", "Use coherent futuristic technology and architecture; do not drift into present-day scenes."
     if _HISTORICAL.search(story):
@@ -64,7 +75,6 @@ def _era_lock(scene: dict[str, Any], story: str) -> tuple[str, str]:
     if _MODERN.search(story):
         return "modern", "Use present-day locations, clothing, tools, vehicles and technology appropriate to the exact scene."
     return "unspecified", "Do not invent a specific historical era. Follow only the time period and setting supported by the script."
-
 
 def _genre_direction(style: str, story: str) -> str:
     value = (style or "").strip().lower().replace("_", "-")
