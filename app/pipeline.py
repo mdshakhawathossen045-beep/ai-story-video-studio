@@ -1208,18 +1208,34 @@ def generate_video(
     if ok == 0:
         raise RuntimeError("No scene visuals could be generated or downloaded. Check Cloudflare credentials and image-generation logs.")
     video_exts = {".mp4", ".webm", ".mov", ".mkv", ".m4v"}
+    image_exts = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+    # Cloudflare-generated images are an explicitly supported visual source:
+    # assembler.py animates these approved stills with a gentle camera move.
+    # Continue rejecting every other still image and every missing scene.
+    def _approved_ai_still(row: dict[str, Any]) -> bool:
+        suffix = Path(str(row.get("file") or "")).suffix.lower()
+        return bool(
+            row.get("generated_still") is True
+            and row.get("source") == "cloudflare_ai"
+            and suffix in image_exts
+        )
+
     invalid_visuals = [
         str(r.get("index"))
         for r in rows
         if r.get("status") != "downloaded"
-        or Path(str(r.get("file") or "")).suffix.lower() not in video_exts
+        or (
+            Path(str(r.get("file") or "")).suffix.lower() not in video_exts
+            and not _approved_ai_still(r)
+        )
     ]
     if invalid_visuals or ok != len(rows):
         raise RuntimeError(
-            "Strict video-only render stopped. Every scene must have real moving video footage. "
-            "Missing or still-image scene numbers: " + ", ".join(invalid_visuals)
+            "Strict render stopped. Every scene needs moving footage or an approved "
+            "Cloudflare AI scene image. Missing/unsupported scene numbers: "
+            + ", ".join(invalid_visuals)
         )
-    _progress(progress_callback, f"{ok}/{len(rows)} scenes have footage", 3, 6) 
+    _progress(progress_callback, f"{ok}/{len(rows)} scenes have visuals", 3, 6) 
     # voice. Scale the downloaded scenes (and scene/caption timings) uniformly
     # to exactly span the full narration — the voice is the master clock, and
     # no single clip is stretched into a repeated tail.
