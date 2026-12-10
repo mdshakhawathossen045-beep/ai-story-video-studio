@@ -27,6 +27,19 @@ Perhaps this city was never meant to be found. Its story remains hidden beneath 
         self.assertNotIn("DEEP OCEAN", scenes[0]["narration"])
         self.assertIn("underwater ruins", scenes[1]["search_query"])
 
+    def test_flattened_github_input_keeps_scenes_separate(self):
+        script = "[SCENE 1 — THE MYSTERIOUS OCEAN]  Beneath the moonlit ocean, an ancient ship slowly emerged from the darkness.  [SCENE 2 — THE GOLDEN LIGHT]  Suddenly, a mysterious golden light appeared beneath the waves.  [SCENE 3 — THE SECRET]  Was this a forgotten kingdom, or simply a secret lost to time?  [SUBTITLES: ON]"
+        scenes = parse_script(script)
+        self.assertEqual(len(scenes), 3)
+        self.assertEqual(scenes[0]["visual"], "THE MYSTERIOUS OCEAN")
+        self.assertIn("ancient ship", scenes[0]["narration"])
+        self.assertEqual(scenes[1]["visual"], "THE GOLDEN LIGHT")
+        self.assertIn("golden light", scenes[1]["narration"])
+        self.assertEqual(scenes[2]["visual"], "THE SECRET")
+        self.assertIn("forgotten kingdom", scenes[2]["narration"])
+        for scene in scenes:
+            self.assertNotIn("[SCENE", scene["narration"])
+
     def test_legacy_scene_heading_is_not_narrated(self):
         scenes = parse_script("Scene 1: underwater palace\nA golden palace appears beneath the waves.\n\nScene 2: ocean floor\nFish swim above ancient stone streets.")
         self.assertEqual(len(scenes), 2)
