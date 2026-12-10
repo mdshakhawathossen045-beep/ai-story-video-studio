@@ -315,7 +315,7 @@ def synthesize_scenes(
                     wf.setnchannels(2)
                     wf.setsampwidth(2)
                     wf.setframerate(44100)
-                    wf.writeframes(b"\\x00\\x00\\x00\\x00" * frames)
+                    wf.writeframes(bytes(frames * 4))
                 wav_parts.append(pause_wav)
                 offset += pause
 
