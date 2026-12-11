@@ -33,7 +33,7 @@ def _split_by_paragraphs(text: str) -> list[str]:
     return [p.strip() for p in re.split(r"\n\s*\n+", text) if p.strip()]
 
 def _split_by_sentences(text: str, max_chars: int = 220) -> list[str]:
-    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", text.strip()) if s.strip()]
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s.strip()]
     if not sentences:
         return [text.strip()] if text.strip() else []
     chunks, buffer = [], ""
