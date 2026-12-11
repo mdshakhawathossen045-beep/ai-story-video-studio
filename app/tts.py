@@ -276,6 +276,7 @@ def synthesize_scenes(
                 text, part_mp3, voice=voice, lang=lang,
                 rate=str(profile.get("rate", "-3%")),
                 pitch=str(profile.get("pitch", "+0Hz")),
+                volume=str(profile.get("volume", "+18%")),
             )
             if not part.words:
                 raise RuntimeError(
