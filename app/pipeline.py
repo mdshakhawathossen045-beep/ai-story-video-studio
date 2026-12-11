@@ -137,6 +137,19 @@ def plan_scenes(
     else:
         scenes = parse_script(script_text, max_scenes=max_scenes)
 
+    # If the AI director collapses a multi-sentence short story into one scene,
+    # recover sentence-level visual beats with the deterministic parser. This
+    # guarantees each narrated event can receive its own image/clip.
+    if ai_meta and len(scenes) == 1:
+        fallback_scenes = parse_script(script_text, max_scenes=max_scenes)
+        if len(fallback_scenes) > 1:
+            scenes = fallback_scenes
+            _progress(
+                progress_callback,
+                f"AI scene plan was too broad; split story into {len(scenes)} visual beats",
+                len(scenes), len(scenes),
+            )
+
     if not scenes:
         raise ValueError("No scenes found in script.")
 
