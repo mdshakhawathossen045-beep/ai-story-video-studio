@@ -1263,12 +1263,13 @@ def generate_video(
     caption_path = None
     if captions:
         _progress(progress_callback, "Captions (word-accurate)...", 4, 6)
-        from app.captions import write_captions
+        from app.captions import make_hook_title, write_captions
         from app.language import font_for_lang
 
         write_captions(
             project_dir, scenes, width, height, font=font_for_lang(lang),
             style=caption_style, size_pct=int(caption_size or 100),
+            title=make_hook_title(script_text),
         )
         caption_path = project_dir / "captions.ass"
 
