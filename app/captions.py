@@ -20,19 +20,40 @@ def _max_chars(width: int, height: int) -> int:
     return 30 if width >= height else 22
 
 
+def _ends_sentence(word: dict[str, Any]) -> bool:
+    """Return True when the spoken token closes a sentence."""
+    return bool(re.search(r"""[.!?…]["'”’)]*$""", str(word.get("text", "")).strip()))
+
+
 def _line_words(scene: dict, max_chars: int) -> list[list[dict[str, Any]]]:
     words = scene.get("word_timings") or []
-    if words:
-        # At most three words per on-screen caption; retain exact TTS timings.
-        lines: list[list[dict[str, Any]]] = [
-            words[start:start + 3] for start in range(0, len(words), 3)
-        ]
-        return lines
+    if not words:
+        raise RuntimeError(
+            "Caption generation requires exact TTS word timings for every scene; "
+            "estimated subtitle timing is disabled."
+        )
 
-    raise RuntimeError(
-        "Caption generation requires exact TTS word timings for every scene; "
-        "estimated subtitle timing is disabled."
-    )
+    # Keep chunks to 1–3 words, but never join different sentences or bridge
+    # a noticeable spoken pause.
+    lines: list[list[dict[str, Any]]] = []
+    current: list[dict[str, Any]] = []
+    for word in words:
+        if current:
+            previous = current[-1]
+            gap = max(0.0, float(word["start"]) - float(previous["end"]))
+            if _ends_sentence(previous) or gap >= 0.35 or len(current) >= 3:
+                lines.append(current)
+                current = []
+        current.append(word)
+    if current:
+        lines.append(current)
+    return lines
+
+
+def _karaoke_duration_cs(words: list[dict[str, Any]], index: int) -> int:
+    """Keep the active word highlighted until the next word actually starts."""
+    end = float(words[index + 1]["start"]) if index + 1 < len(words) else float(words[index]["end"])
+    return max(1, int(round((end - float(words[index]["start"])) * 100)))
 
 def caption_blocks(scenes: list[dict], width: int = 1920, height: int = 1080) -> list[CaptionLine]:
     """Flatten all scenes into caption lines (with word timings)."""
@@ -150,7 +171,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         words = b["words"]
         text_parts: list[str] = []
         for word_index, w in enumerate(words):
-            cs = max(1, int(round((float(w["end"]) - float(w["start"])) * 100)))
+            cs = _karaoke_duration_cs(words, word_index)
             active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[(word_index // 2) % len(HIGHLIGHT_PALETTE)])
             pop = (
                 r"{\fad(70,90)\fscx92\fscy92\t(0,120,\fscx108\fscy108)"

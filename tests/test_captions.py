@@ -16,6 +16,34 @@ class CaptionChunkTests(unittest.TestCase):
         self.assertEqual(blocks[0]["start"], 0)
         self.assertAlmostEqual(blocks[0]["end"], 0.6)
 
+    def test_caption_blocks_stop_at_sentence_boundaries(self):
+        words = [
+            {"text": "Egyptian", "start": 0.0, "end": 0.25},
+            {"text": "sands.", "start": 0.26, "end": 0.55},
+            {"text": "They", "start": 0.60, "end": 0.82},
+            {"text": "entered.", "start": 0.83, "end": 1.10},
+        ]
+        blocks = caption_blocks([{"word_timings": words}])
+        self.assertEqual([[w["text"] for w in b["words"]] for b in blocks],
+                         [["Egyptian", "sands."], ["They", "entered."]])
+
+    def test_caption_blocks_split_at_spoken_pauses(self):
+        words = [
+            {"text": "They", "start": 0.0, "end": 0.2},
+            {"text": "waited", "start": 0.25, "end": 0.5},
+            {"text": "silently", "start": 1.0, "end": 1.3},
+        ]
+        blocks = caption_blocks([{"word_timings": words}])
+        self.assertEqual([len(b["words"]) for b in blocks], [2, 1])
+
+    def test_karaoke_highlight_waits_for_next_word_start(self):
+        words = [
+            {"text": "Ancient", "start": 0.0, "end": 0.2},
+            {"text": "secrets", "start": 0.4, "end": 0.7},
+        ]
+        ass = build_ass([{"word_timings": words}])
+        self.assertIn(r"\kf40", ass)
+
     def test_inline_subtitle_directive_is_control_only(self):
         cleaned, enabled = _script_caption_setting("[SCENE 1] Narration. [SUBTITLES: ON]")
         self.assertTrue(enabled)
