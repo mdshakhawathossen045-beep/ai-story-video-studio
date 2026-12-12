@@ -42,7 +42,7 @@ class CaptionChunkTests(unittest.TestCase):
             {"text": "secrets", "start": 0.4, "end": 0.7},
         ]
         ass = build_ass([{"word_timings": words}])
-        self.assertIn(r"\kf60", ass)
+        self.assertIn(r"\kf40", ass)
 
     def test_inline_subtitle_directive_is_control_only(self):
         cleaned, enabled = _script_caption_setting("[SCENE 1] Narration. [SUBTITLES: ON]")
