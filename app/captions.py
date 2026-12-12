@@ -108,8 +108,8 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
         "font": "DejaVu Sans", "bold": True,
         "plain": "#FFFFFF", "highlight": "#FFD700",
         "outline": "&H00101828", "shadow": "&HAA000000",
-        "outline_w": 6, "shadow_w": 3, "spacing": 2,
-        "margin_v": 0.075, "scale": 1.9,
+        "outline_w": 5, "shadow_w": 3, "spacing": 1,
+        "margin_v": 0.075, "scale": 2.1,
     },
     "Minimal": {
         "bold": False, "plain": "#F5F5F5", "highlight": "#FFE08A",
@@ -170,7 +170,7 @@ def build_ass(
     shadow_w = _clamp(st.get("shadow_w", 0), 0, 8)
     use_font = str(st.get("font") or font)
 
-    hook_fontsize = _clamp(round(height * 0.026), 28, 52)
+    hook_fontsize = _clamp(round(height * 0.036), 36, 74)
     hook_style = (
         f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H0000D7FF,"
         f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,1,0,3,4,0,8,40,40,"
