@@ -36,17 +36,26 @@ def _split_by_sentences(text: str, max_chars: int = 220) -> list[str]:
     sentences = [s.strip() for s in re.split(r"(?<=[.!?…])\s+", text.strip()) if s.strip()]
     if not sentences:
         return [text.strip()] if text.strip() else []
-    chunks, buffer = [], ""
+    # Each complete sentence is its own visual beat. Combining several
+    # short sentences into one scene caused the same generated image to remain
+    # on screen for the whole narration (even when the story described new events).
+    # Split unusually long sentences into readable chunks without merging beats.
+    chunks = []
     for sentence in sentences:
-        if not buffer:
-            buffer = sentence
-        elif len(buffer) + 1 + len(sentence) <= max_chars:
-            buffer = f"{buffer} {sentence}"
-        else:
+        if len(sentence) <= max_chars:
+            chunks.append(sentence)
+            continue
+        words = sentence.split()
+        buffer = ""
+        for word in words:
+            candidate = f"{buffer} {word}".strip()
+            if buffer and len(candidate) > max_chars:
+                chunks.append(buffer)
+                buffer = word
+            else:
+                buffer = candidate
+        if buffer:
             chunks.append(buffer)
-            buffer = sentence
-    if buffer:
-        chunks.append(buffer)
     return chunks
 
 def _extract_search_query(scene_text: str, max_words: int = 6) -> str:
