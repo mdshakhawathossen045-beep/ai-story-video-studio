@@ -15,6 +15,23 @@ from typing import Any
 CaptionLine = dict[str, Any]
 
 
+def make_hook_title(script: str, max_words: int = 7) -> str:
+    """Create a short, non-spoken top hook from the opening narration."""
+    lines = []
+    for line in str(script or "").splitlines():
+        clean = re.sub(r"\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]", "", line, flags=re.I).strip()
+        if not clean or re.match(r"^\[\s*(?:scene|clip|part)\s*\d+", clean, re.I):
+            continue
+        lines.append(clean)
+    text = " ".join(lines)
+    sentences = re.split(r"(?<=[.!?…])\s+", text)
+    opening = next((s.strip() for s in sentences if s.strip()), "")
+    words = opening.split()
+    if len(words) > max_words:
+        opening = " ".join(words[:max_words]).rstrip(" ,;:") + "…"
+    return opening.upper()
+
+
 def _max_chars(width: int, height: int) -> int:
     # Vertical 9:16 screens are narrow; wide 16:9 can hold more.
     return 30 if width >= height else 22
@@ -136,6 +153,7 @@ def build_ass(
     font: str = "DejaVu Sans",
     style: str = "Cinematic",
     size_pct: int = 100,
+    title: str | None = None,
 ) -> str:
     blocks = caption_blocks(scenes, width, height)
     st = _preset_style(style)
@@ -151,6 +169,13 @@ def build_ass(
     shadow_w = _clamp(st.get("shadow_w", 0), 0, 8)
     use_font = str(st.get("font") or font)
 
+    hook_fontsize = _clamp(round(height * 0.026), 28, 52)
+    hook_style = (
+        f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H0000D7FF,"
+        f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,1,0,3,4,0,8,40,40,"
+        f"{max(24, int(height * 0.08))},1\\n" if title else ""
+    )
+
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -161,7 +186,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,{use_font},{fontsize},{plain_hex},{high_hex},{st.get('outline', '&H00101828')},{st.get('shadow', '&H64000000')},{bold},{italic},0,0,100,100,{spacing},0,1,{outline_w},{shadow_w},2,{max(40, width // 10)},{max(40, width // 10)},{margin_v},1
-
+{hook_style}
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -238,10 +263,11 @@ def write_captions(
     font: str = "Segoe UI",
     style: str = "Cinematic",
     size_pct: int = 100,
+    title: str | None = None,
 ) -> None:
     project_dir = Path(project_dir)
     (project_dir / "captions.ass").write_text(
-        build_ass(scenes, width, height, font=font, style=style, size_pct=size_pct),
+        build_ass(scenes, width, height, font=font, style=style, size_pct=size_pct, title=title),
         encoding="utf-8",
     )
     (project_dir / "captions.srt").write_text(
