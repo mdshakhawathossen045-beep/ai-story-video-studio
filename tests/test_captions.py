@@ -1,5 +1,5 @@
 import unittest
-from app.captions import caption_blocks, build_ass
+from app.captions import caption_blocks, build_ass, make_hook_title
 from app.pipeline import _script_caption_setting
 from app.assembler import _prepare_part
 from pathlib import Path
@@ -43,6 +43,18 @@ class CaptionChunkTests(unittest.TestCase):
         ]
         ass = build_ass([{"word_timings": words}])
         self.assertIn(r"\kf40", ass)
+
+    def test_reference_style_hook_banner_is_persistent_and_separate(self):
+        words = [{"text": "They", "start": 0.0, "end": 0.2}]
+        ass = build_ass([{"word_timings": words}], width=1080, height=1920,
+                        title="They found Atlantis?")
+        self.assertIn("Style: Hook", ass)
+        self.assertIn("Dialogue: 1,0:00:00.00,0:00:00.20,Hook", ass)
+        self.assertIn("THEY FOUND ATLANTIS?", ass)
+
+    def test_hook_title_uses_opening_narration_not_scene_heading(self):
+        title = make_hook_title("[SCENE 1]\\nThey found Atlantis? [CAPTIONS: ON]")
+        self.assertEqual(title, "THEY FOUND ATLANTIS?")
 
     def test_inline_subtitle_directive_is_control_only(self):
         cleaned, enabled = _script_caption_setting("[SCENE 1] Narration. [SUBTITLES: ON]")
