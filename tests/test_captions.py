@@ -39,7 +39,7 @@ class CaptionChunkTests(unittest.TestCase):
     def test_karaoke_highlight_waits_for_next_word_start(self):
         words = [
             {"text": "Ancient", "start": 0.0, "end": 0.2},
-            {"text": "secrets", "start": 0.6, "end": 0.9},
+            {"text": "secrets", "start": 0.4, "end": 0.7},
         ]
         ass = build_ass([{"word_timings": words}])
         self.assertIn(r"\kf60", ass)
