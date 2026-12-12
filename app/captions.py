@@ -173,7 +173,7 @@ def build_ass(
     hook_style = (
         f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H0000D7FF,"
         f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,1,0,3,4,0,8,40,40,"
-        f"{max(24, int(height * 0.08))},1\\n" if title else ""
+        f"{max(24, int(height * 0.08))},1\n" if title else ""
     )
 
     header = f"""[Script Info]
@@ -214,6 +214,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             "Dialogue: 0,"
             f"{_ass_ts(b['start'])},{_ass_ts(b['end'])},Cap,,0,0,0,,{line}"
         )
+
+    if title and blocks:
+        safe_title = _ass_escape(str(title).strip().upper())
+        if safe_title:
+            hook_end = max(float(b["end"]) for b in blocks)
+            hook_y = max(24, int(height * 0.08))
+            events.append(
+                "Dialogue: 1,"
+                f"{_ass_ts(0)},{_ass_ts(hook_end)},Hook,,0,0,0,,"
+                + r"{\an8\pos(" + str(width // 2) + "," + str(hook_y) + r")\fad(180,180)}"
+                + safe_title
+            )
 
     if not events:
         return header + "; (no captions)\n"
