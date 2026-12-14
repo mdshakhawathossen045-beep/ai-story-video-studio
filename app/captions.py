@@ -199,11 +199,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         text_parts: list[str] = []
         for word_index, w in enumerate(words):
             cs = _karaoke_duration_cs(words, word_index)
-            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[(word_index // 2) % len(HIGHLIGHT_PALETTE)])
+            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[word_index % len(HIGHLIGHT_PALETTE)])
+            # Every word gets a quick, readable pop-in instead of a slow uniform fade.
             pop = (
-                r"{\fad(70,90)\fscx92\fscy92\t(0,120,\fscx108\fscy108)"
-                r"\t(120,210,\fscx100\fscy100)}"
-                if word_index == 0 else ""
+                r"{\fad(25,55)\fscx78\fscy78\t(0,75,\fscx112\fscy112)"
+                r"\t(75,145,\fscx100\fscy100)}"
             )
             text_parts.append(
                 pop + f"{{\\b1\\2c{active_hex}&\\kf{cs}}}"
