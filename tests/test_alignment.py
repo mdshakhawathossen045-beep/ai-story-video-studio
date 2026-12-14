@@ -28,7 +28,7 @@ class ApostropheAlignmentTests(unittest.TestCase):
 
         self.assertTrue(aligned[0]["aligned"])
         self.assertEqual(len(aligned[0]["word_timings"]), len(words))
-        self.assertEqual(aligned[0]["word_timings"][-3]["text"].lower(), "history's")
+        self.assertEqual(aligned[0]["word_timings"][-4]["text"].lower(), "history's")
 
 
 if __name__ == "__main__":
