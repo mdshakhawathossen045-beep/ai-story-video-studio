@@ -1,0 +1,35 @@
+import unittest
+from types import SimpleNamespace
+
+from app.alignment import align_scenes, tokens_of
+
+
+class ApostropheAlignmentTests(unittest.TestCase):
+    def test_tokens_keep_possessive_apostrophes(self):
+        self.assertEqual(tokens_of("history's hidden name"), ["history's", "hidden", "name"])
+        self.assertEqual(tokens_of("history’s hidden name"), ["history's", "hidden", "name"])
+
+    def test_scene_with_possessive_word_aligns_to_edge_tts_boundary(self):
+        narration_text = "Even today, the discovery remains one of history's most fascinating mysteries."
+        words = []
+        cursor = 0.0
+        for token in narration_text.split():
+            clean = token.strip(".,!?;:")
+            words.append(SimpleNamespace(text=token, start=cursor, end=cursor + 0.25))
+            cursor += 0.3
+
+        scenes = [{
+            "index": 6,
+            "narration": narration_text,
+            "text": narration_text,
+            "search_query": "ancient Egyptian tomb",
+        }]
+        aligned, _ = align_scenes(scenes, SimpleNamespace(words=words, duration=cursor))
+
+        self.assertTrue(aligned[0]["aligned"])
+        self.assertEqual(len(aligned[0]["word_timings"]), len(words))
+        self.assertEqual(aligned[0]["word_timings"][-4]["text"].lower(), "history's")
+
+
+if __name__ == "__main__":
+    unittest.main()

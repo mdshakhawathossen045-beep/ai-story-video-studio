@@ -30,8 +30,11 @@ def _scene_narration(scene: dict) -> str:
 def tokens_of(text: str) -> list[str]:
     import re
 
-    return [w for w in re.split(r"[\W_]+", text.lower()) if w]
-
+    # Keep apostrophes inside contractions/possessives (e.g. "history's")
+    # because Edge-TTS reports those as a single word boundary. Normalize
+    # curly apostrophes so narration and TTS tokens compare consistently.
+    normalized = (text or "").lower().replace("’", "'").replace("‘", "'")
+    return re.findall(r"[a-z0-9]+(?:'[a-z0-9]+)*", normalized)
 
 def _find_run(norm_words: list[str], needle: list[str], start: int = 0) -> int:
     """Index of first occurrence of needle in norm_words at/after start."""
