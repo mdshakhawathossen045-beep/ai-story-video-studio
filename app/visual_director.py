@@ -171,14 +171,14 @@ def build_scene_image_prompt(
     prompt = (
         "Create ONE premium cinematic photorealistic documentary film frame, not a collage. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
-        f"Era and setting: {era}. {era_instruction} "
+        f"Era and setting: {era}. {era_instruction} {exclusions} "
         f"Exact scene to depict: {exact_moment}. "
         f"Whole-story context for continuity: {story_context}. "
         f"{continuity} {camera_instruction} "
         f"{visual_quality} Use believable materials, natural human proportions, meaningful foreground/midground/"
         "background, realistic lighting, atmospheric depth and clear subject focus. "
         "Show the actual subject described; do not replace it with generic scenery. "
-        f"{exclusions} No text, captions, letters, logos, watermarks, decorative borders, "
+        "No text, captions, letters, logos, watermarks, decorative borders, "
         "unrelated modern skylines, or worship imagery."
     )
     return re.sub(r"\s+", " ", prompt).strip()[:2048]
