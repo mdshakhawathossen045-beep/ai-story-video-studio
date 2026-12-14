@@ -28,6 +28,7 @@ def make_hook_title(script: str, max_words: int = 7) -> str:
     sentences = re.split(r"(?<=[.!?…])\s+", text)
     opening = next((s.strip() for s in sentences if s.strip()), "")
     words = opening.split()
+    max_words = min(int(max_words), 4)
     if len(words) > max_words:
         opening = " ".join(words[:max_words]).rstrip(" ,;:") + "…"
     return opening.upper()
@@ -108,8 +109,8 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
         "font": "DejaVu Sans", "bold": True,
         "plain": "#FFFFFF", "highlight": "#FFD700",
         "outline": "&H00101828", "shadow": "&HAA000000",
-        "outline_w": 5, "shadow_w": 3, "spacing": 1,
-        "margin_v": 0.075, "scale": 2.1,
+        "outline_w": 4, "shadow_w": 3, "spacing": 1,
+        "margin_v": 0.075, "scale": 1.45,
     },
     "Minimal": {
         "bold": False, "plain": "#F5F5F5", "highlight": "#FFE08A",
@@ -135,7 +136,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 
 
 # The spoken word highlight cycles through bright colors.
-HIGHLIGHT_PALETTE = ["#FF3B30", "#32D74B", "#FFD700", "#FFFFFF"]
+HIGHLIGHT_PALETTE = ["#FFFFFF", "#FFD700", "#7CFC00", "#FF3B30"]
 
 def _preset_style(name: str) -> dict[str, Any]:
     return dict(CAPTION_STYLES.get(name or "Cinematic", CAPTION_STYLES["Cinematic"]))
@@ -159,7 +160,7 @@ def build_ass(
     blocks = caption_blocks(scenes, width, height)
     st = _preset_style(style)
     base = max(30, min(int(height * 0.052), 76))
-    fontsize = _clamp(round(base * float(st.get("scale", 1.0)) * size_pct / 100.0), 16, 140)
+    fontsize = _clamp(round(base * float(st.get("scale", 1.0)) * size_pct / 100.0), 16, 112)
     margin_v = max(24, int(height * float(st.get("margin_v", 0.07))))
     plain_hex = _ass_color_hex(plain or st.get("plain", "#FFFFFF"))
     high_hex = _ass_color_hex(highlight or st.get("highlight", "#FFD54A"))
@@ -170,11 +171,11 @@ def build_ass(
     shadow_w = _clamp(st.get("shadow_w", 0), 0, 8)
     use_font = str(st.get("font") or font)
 
-    hook_fontsize = _clamp(round(height * 0.036), 36, 74)
+    hook_fontsize = _clamp(round(height * 0.023), 28, 48)
     hook_style = (
         f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H0000D7FF,"
-        f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,1,0,3,4,0,8,40,40,"
-        f"{max(24, int(height * 0.08))},1\n" if title else ""
+        f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,0,0,3,2,1,8,40,40,"
+        f"{max(18, int(height * 0.045))},1\n" if title else ""
     )
 
     header = f"""[Script Info]
@@ -198,11 +199,11 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         text_parts: list[str] = []
         for word_index, w in enumerate(words):
             cs = _karaoke_duration_cs(words, word_index)
-            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[(word_index // 2) % len(HIGHLIGHT_PALETTE)])
+            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[word_index % len(HIGHLIGHT_PALETTE)])
+            # Every word gets a quick, readable pop-in instead of a slow uniform fade.
             pop = (
-                r"{\fad(70,90)\fscx92\fscy92\t(0,120,\fscx108\fscy108)"
-                r"\t(120,210,\fscx100\fscy100)}"
-                if word_index == 0 else ""
+                r"{\fad(25,55)\fscx78\fscy78\t(0,75,\fscx112\fscy112)"
+                r"\t(75,145,\fscx100\fscy100)}"
             )
             text_parts.append(
                 pop + f"{{\\b1\\2c{active_hex}&\\kf{cs}}}"
@@ -219,8 +220,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     if title and blocks:
         safe_title = _ass_escape(str(title).strip().upper())
         if safe_title:
-            hook_end = max(float(b["end"]) for b in blocks)
-            hook_y = max(24, int(height * 0.08))
+            # Keep the hook as a brief opening label, not a banner across the whole video.
+            hook_end = min(4.0, max(float(b["end"]) for b in blocks))
+            hook_y = max(20, int(height * 0.045))
             events.append(
                 "Dialogue: 1,"
                 f"{_ass_ts(0)},{_ass_ts(hook_end)},Hook,,0,0,0,,"

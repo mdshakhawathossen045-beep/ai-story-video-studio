@@ -141,22 +141,44 @@ def build_scene_image_prompt(
     else:
         exclusions = "Do not add unsupported period details, unrelated locations or objects."
 
-    camera_instruction = f"Camera/composition guidance: {camera}." if camera else (
-        "Use varied documentary camera compositions appropriate to the action: wide establishing "
-        "shots, medium action shots, close-ups of important evidence and environmental details."
+    shot_index = int(scene.get("index") or 1) % 6
+    shot_variants = [
+        "extreme cinematic close-up of the most important physical clue or object, tactile detail and dramatic shallow depth of field",
+        "wide-scale cinematic reveal that establishes the full location and its atmosphere",
+        "over-the-shoulder investigative viewpoint showing a person actively examining meaningful evidence",
+        "dynamic mid-action frame capturing the exact event described, with clear movement and purposeful gestures",
+        "top-down or angled composition revealing the arrangement of artifacts, maps, documents or environmental clues",
+        "low-angle dramatic composition with a strong foreground subject and layered atmospheric background",
+    ]
+    varied_shot = shot_variants[shot_index]
+    camera_instruction = f"Camera/composition guidance: {camera}. Preserve this requested composition while keeping the scene visually active." if camera else (
+        f"Distinct shot direction: {varied_shot}. Change shot scale and viewpoint from neighboring scenes."
+    )
+    visual_quality = (
+        "VISUAL STORYTELLING PRIORITY: make this frame visually fascinating at first glance, "
+        "like a premium streaming documentary or cinematic mystery film. Show a specific, "
+        "narration-relevant discovery, action, object, clue, environment or consequence. "
+        "Prefer rich foreground detail, dramatic but believable lighting, strong composition, "
+        "layered depth, atmospheric particles and a clear focal point. People must be doing "
+        "something meaningful (examining, uncovering, carrying, recording, discovering), not "
+        "standing motionless and posing. Do not use an empty doorway, generic corridor, generic "
+        "stone wall or anonymous silhouettes as a substitute for the narrated subject. Only show "
+        "a doorway when the narration specifically describes entering, opening or sealing it. "
+        "When the narration mentions treasure, show the treasure clearly; when it mentions a clue, "
+        "show the clue in close detail; when it mentions a discovery, show the discovery moment."
     )
 
     prompt = (
         "Create ONE premium cinematic photorealistic documentary film frame, not a collage. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
-        f"Era and setting: {era}. {era_instruction} "
+        f"Era and setting: {era}. {era_instruction} {exclusions} "
         f"Exact scene to depict: {exact_moment}. "
         f"Whole-story context for continuity: {story_context}. "
         f"{continuity} {camera_instruction} "
-        "Use believable materials, natural human proportions, meaningful foreground/midground/"
+        f"{visual_quality} Use believable materials, natural human proportions, meaningful foreground/midground/"
         "background, realistic lighting, atmospheric depth and clear subject focus. "
         "Show the actual subject described; do not replace it with generic scenery. "
-        f"{exclusions} No text, captions, letters, logos, watermarks, decorative borders, "
+        "No text, captions, letters, logos, watermarks, decorative borders, "
         "unrelated modern skylines, or worship imagery."
     )
     return re.sub(r"\s+", " ", prompt).strip()[:2048]
