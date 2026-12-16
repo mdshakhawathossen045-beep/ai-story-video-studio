@@ -36,6 +36,21 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         self.assertIn("sleeping story style", prompt)
         self.assertIn("soothing", prompt)
 
+    def test_tomb_scenes_prioritize_the_narrated_visual_subject(self):
+        scenes = [
+            {"index": 1, "narration": "For centuries, this ancient tomb remained hidden beneath the desert sands."},
+            {"index": 2, "narration": "Explorers finally uncovered its entrance."},
+            {"index": 3, "narration": "Golden artifacts and mysterious inscriptions filled the chamber."},
+        ]
+        buried = build_scene_image_prompt(scenes[0], scenes, "mystery").lower()
+        excavation = build_scene_image_prompt(scenes[1], scenes, "mystery").lower()
+        artifacts = build_scene_image_prompt(scenes[2], scenes, "mystery").lower()
+
+        self.assertIn("partly buried beneath", buried)
+        self.assertIn("active archaeological excavation", excavation)
+        self.assertIn("gold artifacts", artifacts)
+        self.assertIn("not a doorway or corridor", artifacts)
+
     def test_scene_prompt_is_bounded(self):
         scenes = [{"index": 1, "narration": "A long story " * 400}]
         prompt = build_scene_image_prompt(scenes[0], scenes)

@@ -37,6 +37,38 @@ def _scene_text(scene: dict[str, Any]) -> str:
     return str(scene.get("narration") or scene.get("text") or "").strip()
 
 
+def _scene_visual_anchor(text: str) -> str:
+    """Give image models a concrete subject/action for common narration beats."""
+    value = (text or "").lower()
+
+    # Artifact details must take priority over the broader tomb/entrance setting.
+    if re.search(r"\b(artifacts?|treasure|golden|jewels?|inscriptions?|hieroglyphs?)\b", value):
+        return (
+            "PRIMARY SUBJECT: a richly detailed close-up of ancient gold artifacts, "
+            "jewelry, engraved objects and carved inscription stones being carefully "
+            "examined; the objects fill the frame, not a doorway or corridor."
+        )
+    if re.search(r"\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\b", value):
+        return (
+            "PRIMARY SUBJECT: active archaeological excavation in progress, with explorers "
+            "kneeling and carefully brushing sand and lifting buried stone fragments to "
+            "reveal the discovery; show clear purposeful hand movement and excavation tools."
+        )
+    if re.search(r"\b(tomb|burial chamber|buried|beneath the desert|desert sands?)\b", value):
+        return (
+            "PRIMARY SUBJECT: a wide cinematic desert landscape with an ancient stone tomb "
+            "partly buried beneath wind-shaped sand dunes; show the scale of the desert and "
+            "the buried structure, not an empty close-up doorway."
+        )
+    if re.search(r"\b(secret|forgotten|history|mystery|hidden)\b", value):
+        return (
+            "PRIMARY SUBJECT: a compelling archaeological evidence arrangement of an ancient "
+            "map, weathered scroll, carved tablet and recovered objects under focused museum "
+            "or expedition lighting; make the evidence the clear focal point."
+        )
+    return ""
+
+
 def _joined(value: Any) -> str:
     if isinstance(value, (list, tuple)):
         return ", ".join(str(x) for x in value if str(x).strip())
@@ -168,10 +200,12 @@ def build_scene_image_prompt(
         "show the clue in close detail; when it mentions a discovery, show the discovery moment."
     )
 
+    visual_anchor = _scene_visual_anchor(current)
     prompt = (
         "Create ONE premium cinematic photorealistic documentary film frame, not a collage. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
         f"Era and setting: {era}. {era_instruction} {exclusions} "
+        f"{visual_anchor} "
         f"Exact scene to depict: {exact_moment}. "
         f"Whole-story context for continuity: {story_context}. "
         f"{continuity} {camera_instruction} "
