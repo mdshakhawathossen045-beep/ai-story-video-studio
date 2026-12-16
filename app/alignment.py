@@ -66,7 +66,7 @@ def align_scenes(scenes: list[dict], narration: Any) -> tuple[list[dict], float]
     """
     narration_words = list(getattr(narration, "words") or [])
     gap_ok = bool(narration_words)
-    norm_all = [w.text.strip(".,!?;:…’'\"“”()[]{}—-– ").lower() for w in narration_words]
+    norm_all = [" ".join(tokens_of(w.text)) for w in narration_words]
     global_pos = 0
     scenes = [dict(s) for s in scenes]
 

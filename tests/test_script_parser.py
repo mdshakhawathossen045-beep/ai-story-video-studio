@@ -61,5 +61,32 @@ Perhaps this city was never meant to be found. Its story remains hidden beneath 
     def test_empty_script_returns_no_scenes(self):
         self.assertEqual(parse_script("  "), [])
 
+
+    def test_production_prompt_speaks_only_story_script(self):
+        prompt = """# Title: Lost City
+Genre: Mystery
+
+## Story Script
+
+A forgotten city lay buried.
+Who built it?
+
+## Visual Direction
+
+Show a desert and ruins.
+
+## Voice Direction
+
+Use a mysterious voice.
+"""
+        scenes = parse_script(prompt)
+        self.assertEqual(" ".join(s["narration"] for s in scenes),
+                         "A forgotten city lay buried. Who built it?")
+
+    def test_plain_story_is_unchanged(self):
+        story = "A forgotten city lay buried. Explorers arrived."
+        scenes = parse_script(story)
+        self.assertEqual(" ".join(s["narration"] for s in scenes), story)
+
 if __name__ == "__main__":
     unittest.main()

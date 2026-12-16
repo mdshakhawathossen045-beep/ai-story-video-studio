@@ -12,6 +12,30 @@ SCENE_HEADER_RE = re.compile(
 DIRECTIVE_TOKEN_RE = re.compile(r"\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]", re.I)
 DIRECTIVE_RE = re.compile(r"^\s*" + DIRECTIVE_TOKEN_RE.pattern + r"\s*$", re.I)
 
+PROMPT_SECTION_STOP_RE = re.compile(
+    r"^\s*(?:#{1,6}\s*)?(?:visual\s+direction|visuals?|voice\s+direction|"
+    r"caption\s+direction|subtitle\s+direction|audio\s+and\s+editing|"
+    r"editing\s+direction|final\s+goal|output\s+requirements)\s*:?\s*$",
+    re.IGNORECASE,
+)
+STORY_SCRIPT_HEADING_RE = re.compile(
+    r"^\s*(?:#{1,6}\s*)?story\s+script\s*:?\s*$", re.IGNORECASE
+)
+
+def extract_story_script(text: str) -> str:
+    """Extract only the narration from a structured production prompt."""
+    raw = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
+    lines = raw.splitlines()
+    start = next((i for i, line in enumerate(lines) if STORY_SCRIPT_HEADING_RE.match(line)), None)
+    if start is None:
+        return raw.strip()
+    body = []
+    for line in lines[start + 1:]:
+        if PROMPT_SECTION_STOP_RE.match(line):
+            break
+        body.append(line)
+    return "\n".join(body).strip()
+
 def strip_caption_directives(text: str) -> str:
     """Remove caption control tokens wherever they occur, including flattened input."""
     return re.sub(r"\s*" + DIRECTIVE_TOKEN_RE.pattern + r"\s*", " ", str(text or ""), flags=re.I).strip()
@@ -114,7 +138,7 @@ def parse_script(script: str, max_scenes: int | None = None, max_chars_per_scene
 
     Visual headings become search metadata and are never included in narration.
     """
-    script = strip_caption_directives(script or "").strip()
+    script = strip_caption_directives(extract_story_script(script or "")).strip()
     if not script:
         return []
     explicit = _explicit_scenes(script)
