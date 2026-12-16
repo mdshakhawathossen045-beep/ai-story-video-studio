@@ -31,5 +31,19 @@ class ApostropheAlignmentTests(unittest.TestCase):
         self.assertEqual(aligned[0]["word_timings"][-4]["text"].lower(), "history's")
 
 
+
+    def test_curly_apostrophe_tts_boundary_matches_straight_script(self):
+        narration_text = "The city's hidden chamber remained sealed."
+        spoken_tokens = ["The", "city’s", "hidden", "chamber", "remained", "sealed."]
+        words = []
+        cursor = 0.0
+        for token in spoken_tokens:
+            words.append(SimpleNamespace(text=token, start=cursor, end=cursor + 0.2))
+            cursor += 0.25
+        scenes = [{"index": 1, "narration": narration_text, "text": narration_text}]
+        aligned, _ = align_scenes(scenes, SimpleNamespace(words=words, duration=cursor))
+        self.assertTrue(aligned[0]["aligned"])
+        self.assertEqual(len(aligned[0]["word_timings"]), len(spoken_tokens))
+
 if __name__ == "__main__":
     unittest.main()
