@@ -83,6 +83,17 @@ Use a mysterious voice.
         self.assertEqual(" ".join(s["narration"] for s in scenes),
                          "A forgotten city lay buried. Who built it?")
 
+
+    def test_flattened_production_prompt_speaks_only_story_script(self):
+        prompt = ("Title: Lost City  Genre: Mystery  Video Style: Cinematic  "
+                  "Story Script  A forgotten city lay buried. Who built it?  "
+                  "Visual Direction  Show a desert and ruins.  "
+                  "Voice Direction  Use a mysterious voice.  "
+                  "Caption Direction  Use bold captions.")
+        scenes = parse_script(prompt)
+        self.assertEqual(" ".join(s["narration"] for s in scenes),
+                         "A forgotten city lay buried. Who built it?")
+
     def test_plain_story_is_unchanged(self):
         story = "A forgotten city lay buried. Explorers arrived."
         scenes = parse_script(story)

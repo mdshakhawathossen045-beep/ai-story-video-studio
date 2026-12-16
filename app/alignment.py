@@ -66,7 +66,16 @@ def align_scenes(scenes: list[dict], narration: Any) -> tuple[list[dict], float]
     """
     narration_words = list(getattr(narration, "words") or [])
     gap_ok = bool(narration_words)
-    norm_all = [" ".join(tokens_of(w.text)) for w in narration_words]
+    # Edge-TTS normally emits one word per boundary, but some voices may
+    # group multiple words or punctuation-only events into a boundary. Flatten
+    # the spoken token stream while retaining the source timing for each token.
+    # This keeps scene matching independent of provider boundary grouping.
+    timed_tokens = [
+        (token, word)
+        for word in narration_words
+        for token in tokens_of(word.text)
+    ]
+    norm_all = [token for token, _word in timed_tokens]
     global_pos = 0
     scenes = [dict(s) for s in scenes]
 
@@ -78,16 +87,21 @@ def align_scenes(scenes: list[dict], narration: Any) -> tuple[list[dict], float]
         if gap_ok and needle:
             hit = _find_run(norm_all, needle, global_pos)
             if hit >= 0:
-                span = narration_words[hit : hit + len(needle)]
+                span = timed_tokens[hit : hit + len(needle)]
                 if span:
                     global_pos = hit + len(span)
+                    timed_words = [word for _token, word in span]
                     scene["word_timings"] = [
-                        {"text": w.text, "start": round(w.start, 3), "end": round(w.end, 3)}
-                        for w in span
+                        {
+                            "text": token,
+                            "start": round(word.start, 3),
+                            "end": round(word.end, 3),
+                        }
+                        for token, word in span
                     ]
                     scene["aligned"] = True
-                    scene["_raw_start"] = max(0.0, span[0].start - PRE_PAD)
-                    scene["_raw_end"] = span[-1].end + POST_PAD
+                    scene["_raw_start"] = max(0.0, timed_words[0].start - PRE_PAD)
+                    scene["_raw_end"] = timed_words[-1].end + POST_PAD
 
     # Word-accurate captions require every scene to map to real TTS word timings.
     # Never invent estimated timings: fail the render if alignment is incomplete.

@@ -32,6 +32,36 @@ class ApostropheAlignmentTests(unittest.TestCase):
 
 
 
+    def test_alignment_ignores_punctuation_only_boundary_events(self):
+        narration_text = "The ancient city remained hidden beneath sand."
+        spoken = ["The", "ancient", "...", "city", "remained", "hidden", "beneath", "sand."]
+        words = []
+        cursor = 0.0
+        for token in spoken:
+            words.append(SimpleNamespace(text=token, start=cursor, end=cursor + 0.2))
+            cursor += 0.25
+        scenes = [{"index": 1, "narration": narration_text, "text": narration_text}]
+        aligned, _ = align_scenes(scenes, SimpleNamespace(words=words, duration=cursor))
+        self.assertTrue(aligned[0]["aligned"])
+        self.assertEqual(
+            [item["text"] for item in aligned[0]["word_timings"]],
+            ["the", "ancient", "city", "remained", "hidden", "beneath", "sand"],
+        )
+
+    def test_alignment_handles_multiword_tts_boundary_events(self):
+        narration_text = "The hidden city was discovered."
+        spoken = ["The", "hidden city", "was", "discovered."]
+        words = []
+        cursor = 0.0
+        for token in spoken:
+            words.append(SimpleNamespace(text=token, start=cursor, end=cursor + 0.3))
+            cursor += 0.35
+        scenes = [{"index": 1, "narration": narration_text, "text": narration_text}]
+        aligned, _ = align_scenes(scenes, SimpleNamespace(words=words, duration=cursor))
+        self.assertTrue(aligned[0]["aligned"])
+        self.assertEqual(len(aligned[0]["word_timings"]), 5)
+        self.assertEqual(aligned[0]["word_timings"][1]["start"], aligned[0]["word_timings"][2]["start"])
+
     def test_curly_apostrophe_tts_boundary_matches_straight_script(self):
         narration_text = "The city's hidden chamber remained sealed."
         spoken_tokens = ["The", "city’s", "hidden", "chamber", "remained", "sealed."]
