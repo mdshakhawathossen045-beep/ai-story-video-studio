@@ -24,7 +24,7 @@ STORY_SCRIPT_HEADING_RE = re.compile(
 
 def extract_story_script(text: str) -> str:
     """Extract only narration from structured prompts, including flattened UI input."""
-    raw = str(text or "").replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    raw = str(text or "").replace("\r\n", "\n").replace("\r", "\n")
     lines = raw.splitlines()
     start = next((i for i, line in enumerate(lines) if STORY_SCRIPT_HEADING_RE.match(line)), None)
     if start is not None:
@@ -33,20 +33,20 @@ def extract_story_script(text: str) -> str:
             if PROMPT_SECTION_STOP_RE.match(line):
                 break
             body.append(line)
-        return "\\n".join(body).strip()
+        return "\n".join(body).strip()
 
     # GitHub's workflow-dispatch form can collapse the entire prompt into one
     # line. In that case the line-based heading checks above cannot see the
     # section labels, so locate the Story Script label inline and stop at the
     # next known production-direction heading.
-    story_match = re.search(r"(?i)\\bstory\\s+script\\s*:?[ \\t]*", raw)
+    story_match = re.search(r"(?i)\bstory\s+script\s*:?[ \t]*", raw)
     if not story_match:
         return raw.strip()
     body = raw[story_match.end():]
     stop_match = re.search(
-        r"(?i)\\s+(?:#{1,6}\\s*)?(?:visual\\s+direction|visuals?|voice\\s+direction|"
-        r"caption\\s+direction|subtitle\\s+direction|audio\\s+and\\s+editing|"
-        r"editing\\s+direction|final\\s+goal|output\\s+requirements)\\s*:?(?=\\s|$)",
+        r"(?i)\s+(?:#{1,6}\s*)?(?:visual\s+direction|visuals?|voice\s+direction|"
+        r"caption\s+direction|subtitle\s+direction|audio\s+and\s+editing|"
+        r"editing\s+direction|final\s+goal|output\s+requirements)\s*:?(?=\s|$)",
         body,
     )
     if stop_match:
