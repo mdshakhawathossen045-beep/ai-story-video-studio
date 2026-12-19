@@ -51,6 +51,25 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         self.assertIn("gold artifacts", artifacts)
         self.assertIn("not a doorway or corridor", artifacts)
 
+    def test_burial_question_shows_archaeological_evidence_not_an_empty_doorway(self):
+        scenes = [
+            {"index": 1, "narration": "Who had been buried there, and why was the tomb hidden?"},
+        ]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "mystery").lower()
+        self.assertIn("interior of an ancient burial chamber", prompt)
+        self.assertIn("sealed stone sarcophagus", prompt)
+        self.assertIn("no exposed human remains", prompt)
+        self.assertIn("no empty doorway as the main subject", prompt)
+
+    def test_inscriptions_get_their_own_clear_visual_focus(self):
+        scenes = [
+            {"index": 1, "narration": "Inside, they found golden artifacts and mysterious inscriptions."},
+        ]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "historical mystery").lower()
+        self.assertIn("extreme close-up of mysterious ancient inscriptions", prompt)
+        self.assertIn("gold artifacts softly visible in the background", prompt)
+        self.assertIn("inscription itself must dominate", prompt)
+
     def test_scene_prompt_is_bounded(self):
         scenes = [{"index": 1, "narration": "A long story " * 400}]
         prompt = build_scene_image_prompt(scenes[0], scenes)
