@@ -22,7 +22,7 @@ _PROMPT_STOP_NAMES = (
     r"editing\s+direction|final\s+(?:quality|goal)|output\s+(?:requirements|format)"
 )
 PROMPT_SECTION_STOP_RE = re.compile(
-    rf"^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*)?(?:{_PROMPT_STOP_NAMES})"
+    rf"^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[.)]\s*)?(?:{_PROMPT_STOP_NAMES})"
     r"(?:\s+[—–:-].*)?(?:\*\*)?\s*$",
     re.IGNORECASE,
 )
@@ -57,7 +57,7 @@ def extract_story_script(text: str) -> str:
         return raw.strip()
     body = raw[story_match.end():]
     stop_match = re.search(
-        rf"(?i)\s+(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*)?"
+        rf"(?i)\s+(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[.)]\s*)?"
         rf"(?:{_PROMPT_STOP_NAMES})(?:\s+[—–:-][^*]*)?(?:\*\*)?(?=\s|$)",
         body,
     )
