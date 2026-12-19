@@ -12,14 +12,23 @@ SCENE_HEADER_RE = re.compile(
 DIRECTIVE_TOKEN_RE = re.compile(r"\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]", re.I)
 DIRECTIVE_RE = re.compile(r"^\s*" + DIRECTIVE_TOKEN_RE.pattern + r"\s*$", re.I)
 
+# Production prompts may label narration in several common ways.
+# Accept Markdown bold headings and numbered direction sections.
+_PROMPT_STOP_NAMES = (
+    r"visual\s+storytelling|visual\s+quality|visual\s+direction|visuals?|"
+    r"voice(?:\s*/\s*narration)?(?:\s+direction)?|"
+    r"caption\s+direction|subtitle(?:s)?(?:\s+direction)?|"
+    r"camera(?:\s+and\s+editing)?|audio\s+and\s+editing|"
+    r"editing\s+direction|final\s+(?:quality|goal)|output\s+(?:requirements|format)"
+)
 PROMPT_SECTION_STOP_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*)?(?:visual\s+direction|visuals?|voice\s+direction|"
-    r"caption\s+direction|subtitle\s+direction|audio\s+and\s+editing|"
-    r"editing\s+direction|final\s+goal|output\s+requirements)\s*:?\s*$",
+    rf"^\s*(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*)?(?:{_PROMPT_STOP_NAMES})"
+    r"(?:\s+[—–:-].*)?(?:\*\*)?\s*$",
     re.IGNORECASE,
 )
 STORY_SCRIPT_HEADING_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*)?story\s+script\s*:?\s*$", re.IGNORECASE
+    r"^\s*(?:#{1,6}\s*)?(?:\*\*)?story\s+(?:script|/\s*narration)"
+    r"\s*:?(?:\*\*)?\s*$", re.IGNORECASE
 )
 
 def extract_story_script(text: str) -> str:
@@ -39,14 +48,17 @@ def extract_story_script(text: str) -> str:
     # line. In that case the line-based heading checks above cannot see the
     # section labels, so locate the Story Script label inline and stop at the
     # next known production-direction heading.
-    story_match = re.search(r"(?i)\bstory\s+script\s*:?[ \t]*", raw)
+    story_match = re.search(
+        r"(?i)(?:^|\s)(?:#{1,6}\s*)?(?:\*\*)?story\s+"
+        r"(?:script|/\s*narration)\s*:?(?:\*\*)?[ \t]*",
+        raw,
+    )
     if not story_match:
         return raw.strip()
     body = raw[story_match.end():]
     stop_match = re.search(
-        r"(?i)\s+(?:#{1,6}\s*)?(?:visual\s+direction|visuals?|voice\s+direction|"
-        r"caption\s+direction|subtitle\s+direction|audio\s+and\s+editing|"
-        r"editing\s+direction|final\s+goal|output\s+requirements)\s*:?(?=\s|$)",
+        rf"(?i)\s+(?:#{1,6}\s*)?(?:\d+[.)]\s*)?(?:\*\*)?"
+        rf"(?:{_PROMPT_STOP_NAMES})(?:\s+[—–:-][^*]*)?(?:\*\*)?(?=\s|$)",
         body,
     )
     if stop_match:
