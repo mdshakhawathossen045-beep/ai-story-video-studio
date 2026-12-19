@@ -94,6 +94,65 @@ Use a mysterious voice.
         self.assertEqual(" ".join(s["narration"] for s in scenes),
                          "A forgotten city lay buried. Who built it?")
 
+    def test_story_narration_prompt_excludes_all_production_instructions(self):
+        prompt = """Create a 12-second cinematic video.
+
+**STORY / NARRATION:**
+
+Deep beneath the desert sands, archaeologists uncovered a tomb hidden for thousands of years. But one discovery raised a terrifying question: who was buried here, and why was the tomb sealed?
+
+**1. VISUAL STORYTELLING — STRICT NARRATION MATCH**
+
+Show a buried tomb, then archaeologists excavating it.
+
+**2. VISUAL QUALITY**
+
+Use realistic historical documentary cinematography.
+
+**3. VOICE / NARRATION**
+
+Use a deep American English male voice.
+
+**4. SUBTITLES**
+
+Show one to three words at a time.
+
+**5. CAMERA AND EDITING**
+
+Use cinematic camera movement.
+
+**6. FINAL QUALITY RULE**
+
+Match every visual to the narration.
+
+Output: 9:16 MP4."""
+        scenes = parse_script(prompt)
+        narration = " ".join(s["narration"] for s in scenes)
+        expected = (
+            "Deep beneath the desert sands, archaeologists uncovered a tomb hidden "
+            "for thousands of years. But one discovery raised a terrifying question: "
+            "who was buried here, and why was the tomb sealed?"
+        )
+        self.assertEqual(narration, expected)
+        self.assertNotIn("VISUAL STORYTELLING", narration)
+        self.assertNotIn("SUBTITLES", narration)
+        self.assertNotIn("American English", narration)
+
+    def test_flattened_story_narration_prompt_excludes_instructions(self):
+        prompt = (
+            "Create a 12-second video **STORY / NARRATION:** "
+            "A hidden tomb was discovered. Who was buried there? "
+            "**1. VISUAL STORYTELLING — STRICT MATCH** Show an excavation. "
+            "**2. VOICE / NARRATION** Use a deep voice. "
+            "**3. SUBTITLES** Show bold captions. "
+            "**4. CAMERA AND EDITING** Use cinematic movement."
+        )
+        scenes = parse_script(prompt)
+        self.assertEqual(
+            " ".join(s["narration"] for s in scenes),
+            "A hidden tomb was discovered. Who was buried there?",
+        )
+
     def test_plain_story_is_unchanged(self):
         story = "A forgotten city lay buried. Explorers arrived."
         scenes = parse_script(story)
