@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 from io import BytesIO
 from pathlib import Path
 
@@ -10,6 +11,7 @@ import requests
 from PIL import Image, UnidentifiedImageError
 
 MODEL = "@cf/black-forest-labs/flux-1-schnell"
+MAX_PROMPT_CHARS = 2048
 
 
 def is_configured() -> bool:
@@ -17,6 +19,59 @@ def is_configured() -> bool:
         os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
         and os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
     )
+
+
+def _compact_fallback_prompt(prompt: str) -> str:
+    """Keep the scene's main subject but remove long/complex prompt instructions."""
+    match = re.search(r"PRIMARY SUBJECT:\s*(.*?)(?:[.;]|$)", prompt or "", re.I | re.S)
+    subject = match.group(1) if match else ""
+    subject = re.sub(r"\s+", " ", subject).strip(" ,;:.")
+    if not subject:
+        subject = re.sub(r"\s+", " ", prompt or "").strip()
+    subject = subject[:420].rsplit(" ", 1)[0] if len(subject) > 420 else subject
+    if not subject:
+        subject = "a cinematic documentary scene"
+    return f"Photorealistic cinematic documentary image showing {subject}. Detailed, realistic lighting."
+
+
+def _request_image(url: str, token: str, prompt: str):
+    """Try the full prompt, then one short scene-specific prompt on HTTP 400."""
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    clean_prompt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", (prompt or "Cinematic documentary scene"))
+    clean_prompt = re.sub(r"\s+", " ", clean_prompt).strip()[:MAX_PROMPT_CHARS]
+    response = requests.post(
+        url, headers=headers,
+        json={"prompt": clean_prompt, "steps": 4},
+        timeout=(15, 180),
+    )
+    try:
+        response.raise_for_status()
+        return response
+    except requests.HTTPError as first_error:
+        if response.status_code != 400:
+            raise
+        fallback_prompt = _compact_fallback_prompt(prompt)
+        if fallback_prompt == clean_prompt:
+            raise RuntimeError(
+                f"Cloudflare rejected the image prompt (HTTP 400): {response.text[:400]}"
+            ) from first_error
+        retry = requests.post(
+            url, headers=headers,
+            json={"prompt": fallback_prompt, "steps": 4},
+            timeout=(15, 180),
+        )
+        try:
+            retry.raise_for_status()
+        except requests.HTTPError as retry_error:
+            detail = (retry.text or response.text or "No error details returned")[:400]
+            raise RuntimeError(
+                f"Cloudflare rejected both the full and simplified scene prompts "
+                f"(HTTP {retry.status_code}): {detail}"
+            ) from retry_error
+        return retry
 
 
 def generate_scene_image(prompt: str, output_path: str | Path) -> Path:
@@ -30,28 +85,14 @@ def generate_scene_image(prompt: str, output_path: str | Path) -> Path:
         "https://api.cloudflare.com/client/v4/accounts/"
         f"{account_id}/ai/run/{MODEL}"
     )
-    response = requests.post(
-        url,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "prompt": (prompt or "Cinematic documentary scene").strip()[:2048],
-            "steps": 4,
-        },
-        timeout=(15, 180),
-    )
-    response.raise_for_status()
+    response = _request_image(url, token, prompt)
 
     content_type = response.headers.get("Content-Type", "").lower()
     image_bytes: bytes | None = None
 
-    # Workers AI may return the generated image as raw image bytes.
     if content_type.startswith("image/"):
         image_bytes = response.content
     else:
-        # Some response paths return JSON containing a base64-encoded image.
         try:
             payload = response.json()
         except ValueError as exc:
@@ -88,7 +129,6 @@ def generate_scene_image(prompt: str, output_path: str | Path) -> Path:
                 "Cloudflare returned invalid base64 image data."
             ) from exc
 
-    # Normalize JPEG/PNG (and other Pillow-supported image formats) to PNG.
     destination = Path(output_path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     try:
