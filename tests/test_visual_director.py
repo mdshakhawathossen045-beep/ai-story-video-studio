@@ -46,7 +46,8 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         excavation = build_scene_image_prompt(scenes[1], scenes, "mystery").lower()
         artifacts = build_scene_image_prompt(scenes[2], scenes, "mystery").lower()
 
-        self.assertIn("partly buried beneath", buried)
+        self.assertIn("almost concealed beneath", buried)
+        self.assertIn("only part of its structure visible", buried)
         self.assertIn("active archaeological excavation", excavation)
         self.assertIn("gold artifacts", artifacts)
         self.assertIn("not a doorway or corridor", artifacts)
