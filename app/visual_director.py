@@ -38,36 +38,76 @@ def _scene_text(scene: dict[str, Any]) -> str:
 
 
 def _scene_visual_anchor(text: str) -> str:
-    """Give image models a concrete subject/action for common narration beats."""
+    """Choose the most specific physical subject described by this narration beat."""
     value = (text or "").lower()
 
-    # Artifact details must take priority over the broader tomb/entrance setting.
-    if re.search(r"\b(artifacts?|treasure|golden|jewels?|inscriptions?|hieroglyphs?)\b", value):
+    # A question about the person buried in a tomb needs burial evidence,
+    # not another exterior doorway or a generic desert establishing shot.
+    if re.search(r"\\b(who had been buried|buried there|burial chamber|sarcophagus|burial)\\b", value):
         return (
-            "PRIMARY SUBJECT: a richly detailed close-up of ancient gold artifacts, "
-            "jewelry, engraved objects and carved inscription stones being carefully "
-            "examined; the objects fill the frame, not a doorway or corridor."
+            "PRIMARY SUBJECT: the interior of an ancient burial chamber, with a sealed "
+            "stone sarcophagus, carefully arranged burial objects and distinctive "
+            "carved burial markers as archaeological evidence. Frame the sarcophagus "
+            "and evidence clearly; no exposed human remains, no idol or worship scene, "
+            "and no empty doorway as the main subject."
         )
-    if re.search(r"\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\b", value):
+
+    # Inscriptions are a separate discovery and must not disappear behind gold props.
+    if re.search(r"\\b(inscriptions?|hieroglyphs?|engraved symbols?|carved writing)\\b", value):
         return (
-            "PRIMARY SUBJECT: active archaeological excavation in progress, with explorers "
-            "kneeling and carefully brushing sand and lifting buried stone fragments to "
-            "reveal the discovery; show clear purposeful hand movement and excavation tools."
+            "PRIMARY SUBJECT: an extreme close-up of mysterious ancient inscriptions "
+            "carved into a weathered stone wall or tablet, with angled light revealing "
+            "the grooves and a researcher carefully examining the marks. Keep a few "
+            "gold artifacts softly visible in the background as secondary evidence; "
+            "the inscription itself must dominate the frame."
         )
-    if re.search(r"\b(tomb|burial chamber|buried|beneath the desert|desert sands?)\b", value):
+
+    if re.search(r"\\b(untouched|undisturbed|sealed for centuries|for thousands of years)\\b", value):
         return (
-            "PRIMARY SUBJECT: a wide cinematic desert landscape with an ancient stone tomb "
-            "partly buried beneath wind-shaped sand dunes; show the scale of the desert and "
-            "the buried structure, not an empty close-up doorway."
+            "PRIMARY SUBJECT: a preserved group of ancient objects still in their "
+            "original undisturbed arrangement beneath a thin layer of desert dust, "
+            "inside a sealed archaeological chamber. Show the age and untouched "
+            "condition through fine dust, intact pottery and carefully preserved "
+            "gold objects; no modern display cases."
         )
-    if re.search(r"\b(secret|forgotten|history|mystery|hidden)\b", value):
+
+    if re.search(r"\\b(artifacts?|treasure|golden|jewels?)\\b", value):
         return (
-            "PRIMARY SUBJECT: a compelling archaeological evidence arrangement of an ancient "
-            "map, weathered scroll, carved tablet and recovered objects under focused museum "
-            "or expedition lighting; make the evidence the clear focal point."
+            "PRIMARY SUBJECT: a richly detailed close-up of genuine ancient gold "
+            "artifacts, jewelry and engraved objects being carefully examined; "
+            "the recovered objects fill the frame, not a doorway or corridor."
+        )
+
+    if re.search(r"\\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\\b", value):
+        return (
+            "PRIMARY SUBJECT: active archaeological excavation in progress, with "
+            "archaeologists kneeling and carefully brushing sand from a buried tomb "
+            "and lifting stone fragments. Show excavation tools, disturbed soil layers "
+            "and purposeful hand movement; the discovery itself is the focal point."
+        )
+
+    if re.search(r"\\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\\b", value):
+        return (
+            "PRIMARY SUBJECT: a high-angle cinematic view of a small ancient stone "
+            "tomb almost concealed beneath sweeping desert dunes, with only part of "
+            "its structure visible through the sand. Emphasize how the landscape hides "
+            "the structure; do not use a close-up empty doorway."
+        )
+
+    if re.search(r"\\b(tomb|desert sands?)\\b", value):
+        return (
+            "PRIMARY SUBJECT: a wide cinematic desert landscape with an ancient stone "
+            "tomb partly buried beneath wind-shaped sand dunes; show the scale of the "
+            "desert and the buried structure, not an empty close-up doorway."
+        )
+
+    if re.search(r"\\b(secret|forgotten|history|mystery)\\b", value):
+        return (
+            "PRIMARY SUBJECT: a compelling archaeological evidence arrangement of an "
+            "ancient map, weathered scroll, carved tablet and recovered objects under "
+            "focused expedition lighting; make the evidence the clear focal point."
         )
     return ""
-
 
 def _joined(value: Any) -> str:
     if isinstance(value, (list, tuple)):
