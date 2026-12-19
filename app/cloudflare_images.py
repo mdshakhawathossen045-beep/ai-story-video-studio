@@ -23,11 +23,11 @@ def is_configured() -> bool:
 
 def _compact_fallback_prompt(prompt: str) -> str:
     """Keep the scene's main subject but remove long/complex prompt instructions."""
-    match = re.search(r"PRIMARY SUBJECT:\\s*(.*?)(?:[.;]|$)", prompt or "", re.I | re.S)
+    match = re.search(r"PRIMARY SUBJECT:\s*(.*?)(?:[.;]|$)", prompt or "", re.I | re.S)
     subject = match.group(1) if match else ""
-    subject = re.sub(r"\\s+", " ", subject).strip(" ,;:.")
+    subject = re.sub(r"\s+", " ", subject).strip(" ,;:.")
     if not subject:
-        subject = re.sub(r"\\s+", " ", prompt or "").strip()
+        subject = re.sub(r"\s+", " ", prompt or "").strip()
     subject = subject[:420].rsplit(" ", 1)[0] if len(subject) > 420 else subject
     if not subject:
         subject = "a cinematic documentary scene"
@@ -40,8 +40,8 @@ def _request_image(url: str, token: str, prompt: str):
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
     }
-    clean_prompt = re.sub(r"[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f]", " ", (prompt or "Cinematic documentary scene"))
-    clean_prompt = re.sub(r"\\s+", " ", clean_prompt).strip()[:MAX_PROMPT_CHARS]
+    clean_prompt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", (prompt or "Cinematic documentary scene"))
+    clean_prompt = re.sub(r"\s+", " ", clean_prompt).strip()[:MAX_PROMPT_CHARS]
     response = requests.post(
         url, headers=headers,
         json={"prompt": clean_prompt, "steps": 4},
