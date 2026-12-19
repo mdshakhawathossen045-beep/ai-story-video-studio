@@ -43,7 +43,7 @@ def _scene_visual_anchor(text: str) -> str:
 
     # A question about the person buried in a tomb needs burial evidence,
     # not another exterior doorway or a generic desert establishing shot.
-    if re.search(r"\\b(who had been buried|buried there|burial chamber|sarcophagus|burial)\\b", value):
+    if re.search(r"\b(who had been buried|buried there|burial chamber|sarcophagus|burial)\b", value):
         return (
             "PRIMARY SUBJECT: the interior of an ancient burial chamber, with a sealed "
             "stone sarcophagus, carefully arranged burial objects and distinctive "
@@ -53,7 +53,7 @@ def _scene_visual_anchor(text: str) -> str:
         )
 
     # Inscriptions are a separate discovery and must not disappear behind gold props.
-    if re.search(r"\\b(inscriptions?|hieroglyphs?|engraved symbols?|carved writing)\\b", value):
+    if re.search(r"\b(inscriptions?|hieroglyphs?|engraved symbols?|carved writing)\b", value):
         return (
             "PRIMARY SUBJECT: an extreme close-up of mysterious ancient inscriptions "
             "carved into a weathered stone wall or tablet, with angled light revealing "
@@ -62,7 +62,7 @@ def _scene_visual_anchor(text: str) -> str:
             "the inscription itself must dominate the frame."
         )
 
-    if re.search(r"\\b(untouched|undisturbed|sealed for centuries|for thousands of years)\\b", value):
+    if re.search(r"\b(untouched|undisturbed|sealed for centuries|for thousands of years)\b", value):
         return (
             "PRIMARY SUBJECT: a preserved group of ancient objects still in their "
             "original undisturbed arrangement beneath a thin layer of desert dust, "
@@ -71,14 +71,14 @@ def _scene_visual_anchor(text: str) -> str:
             "gold objects; no modern display cases."
         )
 
-    if re.search(r"\\b(artifacts?|treasure|golden|jewels?)\\b", value):
+    if re.search(r"\b(artifacts?|treasure|golden|jewels?)\b", value):
         return (
             "PRIMARY SUBJECT: a richly detailed close-up of genuine ancient gold "
             "artifacts, jewelry and engraved objects being carefully examined; "
             "the recovered objects fill the frame, not a doorway or corridor."
         )
 
-    if re.search(r"\\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\\b", value):
+    if re.search(r"\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\b", value):
         return (
             "PRIMARY SUBJECT: active archaeological excavation in progress, with "
             "archaeologists kneeling and carefully brushing sand from a buried tomb "
@@ -86,7 +86,7 @@ def _scene_visual_anchor(text: str) -> str:
             "and purposeful hand movement; the discovery itself is the focal point."
         )
 
-    if re.search(r"\\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\\b", value):
+    if re.search(r"\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\b", value):
         return (
             "PRIMARY SUBJECT: a high-angle cinematic view of a small ancient stone "
             "tomb almost concealed beneath sweeping desert dunes, with only part of "
@@ -94,14 +94,14 @@ def _scene_visual_anchor(text: str) -> str:
             "the structure; do not use a close-up empty doorway."
         )
 
-    if re.search(r"\\b(tomb|desert sands?)\\b", value):
+    if re.search(r"\b(tomb|desert sands?)\b", value):
         return (
             "PRIMARY SUBJECT: a wide cinematic desert landscape with an ancient stone "
             "tomb partly buried beneath wind-shaped sand dunes; show the scale of the "
             "desert and the buried structure, not an empty close-up doorway."
         )
 
-    if re.search(r"\\b(secret|forgotten|history|mystery)\\b", value):
+    if re.search(r"\b(secret|forgotten|history|mystery)\b", value):
         return (
             "PRIMARY SUBJECT: a compelling archaeological evidence arrangement of an "
             "ancient map, weathered scroll, carved tablet and recovered objects under "
