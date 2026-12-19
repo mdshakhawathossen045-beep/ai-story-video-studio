@@ -89,7 +89,7 @@ def _scene_visual_anchor(text: str) -> str:
     if re.search(r"\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\b", value):
         return (
             "PRIMARY SUBJECT: a high-angle cinematic view of a small ancient stone "
-            "tomb almost concealed beneath sweeping desert dunes, with only part of "
+            "tomb partly buried beneath and almost concealed by sweeping desert dunes, with only part of "
             "its structure visible through the sand. Emphasize how the landscape hides "
             "the structure; do not use a close-up empty doorway."
         )
