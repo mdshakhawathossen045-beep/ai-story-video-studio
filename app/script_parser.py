@@ -39,7 +39,16 @@ def extract_story_script(text: str) -> str:
     if start is not None:
         body = []
         for line in lines[start + 1:]:
-            if PROMPT_SECTION_STOP_RE.match(line):
+            # Markdown section headings are common in multi-line prompts.
+            # Treat a heading as a production-direction boundary even when
+            # punctuation/number formatting differs from the strict pattern.
+            heading = re.sub(r"^\\s*#{1,6}\\s*", "", line).strip()
+            heading = re.sub(r"^\\*\\*|\\*\\*$", "", heading).strip()
+            heading = re.sub(r"^\\d+[.)]\\s*", "", heading).strip()
+            if PROMPT_SECTION_STOP_RE.match(line) or re.match(
+                r"(?i)^(?:visual|voice|caption|subtitle|camera|audio|editing|final|output)\\b",
+                heading,
+            ):
                 break
             body.append(line)
         return "\n".join(body).strip()
