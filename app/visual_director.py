@@ -59,7 +59,7 @@ def _scene_visual_anchor(text: str) -> str:
             "carved into a weathered stone wall or tablet, with angled light revealing "
             "the grooves and a researcher carefully examining the marks. Keep a few "
             "gold artifacts softly visible in the background as secondary evidence; "
-            "the inscription itself must dominate the frame."
+            "the inscription itself must dominate the frame; this is an evidence close-up, not a doorway or corridor."
         )
 
     if re.search(r"\b(untouched|undisturbed|sealed for centuries|for thousands of years)\b", value):
@@ -89,7 +89,7 @@ def _scene_visual_anchor(text: str) -> str:
     if re.search(r"\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\b", value):
         return (
             "PRIMARY SUBJECT: a high-angle cinematic view of a small ancient stone "
-            "tomb partly buried beneath and almost concealed by sweeping desert dunes, with only part of "
+            "tomb almost concealed beneath sweeping desert dunes and partly buried beneath wind-shaped sand, with only part of "
             "its structure visible through the sand. Emphasize how the landscape hides "
             "the structure; do not use a close-up empty doorway."
         )
