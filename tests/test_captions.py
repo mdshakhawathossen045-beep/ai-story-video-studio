@@ -105,7 +105,7 @@ class ScriptSyncedCtaTests(unittest.TestCase):
         ]
         ass = build_ass([{"word_timings": words}])
         self.assertIn("SUBSCRIBE", ass)
-        self.assertIn(r"\\p1", ass)
+        self.assertIn(r"\p1", ass)
 
     def test_part_two_graphic_only_appears_when_script_says_part_two(self):
         words = [
