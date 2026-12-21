@@ -81,9 +81,10 @@ def _scene_visual_anchor(text: str) -> str:
     if re.search(r"\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\b", value):
         return (
             "PRIMARY SUBJECT: active archaeological excavation in progress, with "
-            "archaeologists kneeling and carefully brushing sand from a buried tomb "
-            "and lifting stone fragments. Show excavation tools, disturbed soil layers "
-            "and purposeful hand movement; the discovery itself is the focal point."
+            "one or two archaeologists seen from behind at a distance, or only their hands "
+            "carefully brushing sand from a buried tomb and lifting stone fragments. "
+            "Show excavation tools, disturbed soil layers and purposeful hand movement; "
+            "keep faces out of view and make the discovery itself the focal point."
         )
 
     if re.search(r"\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\b", value):
