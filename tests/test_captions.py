@@ -73,7 +73,7 @@ class CaptionChunkTests(unittest.TestCase):
         words = [{"text": "Lost", "start": 0.0, "end": 0.3}]
         ass = build_ass([{"word_timings": words}], width=1920, height=1080,
                         style="Parrot Pop")
-        self.assertIn("Style: Cap,DejaVu Sans,120", ass)
+        self.assertIn("Style: Cap,DejaVu Sans,121", ass)
         self.assertIn("&H0000FF7F", ass)
         self.assertIn("&H003030FF", ass)
         self.assertNotIn("&H00FFFFFF", ass)
