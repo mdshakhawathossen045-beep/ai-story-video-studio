@@ -70,6 +70,35 @@ def _probe_duration(ffmpeg: str, path: Path) -> float:
     return h * 3600 + mn * 60 + s
 
 
+def _camera_motion_expressions(seed: int) -> tuple[str, str, str]:
+    """Return varied, restrained Ken-Burns zoom and drift expressions."""
+    mode = int(seed) % 4
+    if mode == 0:  # Slow push in with a gentle diagonal drift.
+        return (
+            "min(1.0+on*0.0012,1.16)",
+            "iw/2-(iw/zoom/2)+sin(on/48)*iw*0.010",
+            "ih/2-(ih/zoom/2)+cos(on/62)*ih*0.007",
+        )
+    if mode == 1:  # Slow pull back with the drift moving the opposite way.
+        return (
+            "max(1.16-on*0.0012,1.0)",
+            "iw/2-(iw/zoom/2)-sin(on/48)*iw*0.010",
+            "ih/2-(ih/zoom/2)-cos(on/62)*ih*0.007",
+        )
+    if mode == 2:  # Gentle left-to-right documentary pan.
+        return (
+            "1.12+0.008*sin(on/55)",
+            "iw/2-(iw/zoom/2)+on*0.10",
+            "ih/2-(ih/zoom/2)+sin(on/70)*ih*0.006",
+        )
+    # Gentle vertical reveal with subtle breathing zoom.
+    return (
+        "1.10+0.010*sin(on/60)",
+        "iw/2-(iw/zoom/2)+sin(on/65)*iw*0.006",
+        "ih/2-(ih/zoom/2)+on*0.08",
+    )
+
+
 def _prepare_part(
     ffmpeg: str,
     src: Path,
@@ -89,7 +118,8 @@ def _prepare_part(
         raise RuntimeError(
             f"Unapproved still image rejected in strict render: {src.name}"
         )
-    transition = min(0.14, max(0.08, duration / 12.0))
+    # Longer, softer fades read as deliberate cinematic transitions rather than flashes.
+    transition = min(0.40, max(0.20, duration * 0.08))
     fade_out_start = max(0.0, duration - transition)
     fade_in_filter = f"fade=t=in:st=0:d={transition:.3f}," if fade_in else ""
     fade_out_filter = f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
@@ -100,16 +130,13 @@ def _prepare_part(
         frames = max(1, int(round(duration * 30)))
         scaled_width = int(round(width * 1.22))
         scaled_height = int(round(height * 1.22))
-        zoom_expr = (
-            "min(1.0+on*0.001,1.16)" if seed % 2
-            else "max(1.16-on*0.001,1.0)"
-        )
+        zoom_expr, x_expr, y_expr = _camera_motion_expressions(seed)
         vf = (
             f"scale={scaled_width}:{scaled_height}:force_original_aspect_ratio=increase,"
             f"crop={scaled_width}:{scaled_height},"
             f"zoompan=z='{zoom_expr}':"
-            "x='iw/2-(iw/zoom/2)+sin(on/38)*iw*0.012':"
-            "y='ih/2-(ih/zoom/2)+cos(on/46)*ih*0.008':"
+            f"x='{x_expr}':"
+            f"y='{y_expr}':"
             f"d={frames}:s={width}x{height}:fps=30,"
             "setsar=1,"
             f"{fade_in_filter}{fade_out_filter}"
@@ -242,7 +269,7 @@ def assemble_auto(
             _prepare_part(
                 ffmpeg, src, part, dur, width, height, seed,
                 allow_generated_still=generated_still,
-                fade_in=(i > 1),
+                fade_in=True,
             )
             parts.append(part)
 
