@@ -131,7 +131,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
     },
     "Neon": {
         "bold": True, "plain": "#7FFF00", "highlight": "#FF3030",
-        "outline": "&H00000000", "shadow": "&H6600E5FF",
+        "outline": "&H00000000", "shadow": "&H88000000",
         "outline_w": 2, "shadow_w": 2, "spacing": 1, "margin_v": 0.07, "scale": 1.18,
     },
     "Serif": {
