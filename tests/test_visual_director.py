@@ -71,6 +71,23 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         self.assertIn("gold artifacts softly visible in the background", prompt)
         self.assertIn("inscription itself must dominate", prompt)
 
+
+    def test_visuals_prioritize_real_camera_photorealism(self):
+        scenes = [{"index": 1, "narration": "A detective enters an abandoned railway station."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "mystery").lower()
+        self.assertIn("live-action documentary camera frame", prompt)
+        self.assertIn("professional real-world documentary camera", prompt)
+        self.assertIn("avoid cgi", prompt)
+        self.assertIn("avoid close-up faces", prompt)
+        self.assertIn("distant", prompt)
+
+    def test_people_are_allowed_but_not_the_visual_focus(self):
+        scenes = [{"index": 1, "narration": "Archaeologists carefully excavate an ancient tomb."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "historical mystery").lower()
+        self.assertIn("one or two archaeologists seen from behind", prompt)
+        self.assertIn("keep faces out of view", prompt)
+        self.assertIn("do not make faces, portraits, crowds or bodies dominate", prompt)
+
     def test_scene_prompt_is_bounded(self):
         scenes = [{"index": 1, "narration": "A long story " * 400}]
         prompt = build_scene_image_prompt(scenes[0], scenes)
