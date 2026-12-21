@@ -17,7 +17,7 @@ CaptionLine = dict[str, Any]
 
 def make_hook_title(script: str, max_words: int = 7) -> str:
     """Create a short, non-spoken top hook from the opening narration."""
-    raw = str(script or "").replace("\\n", "\n")
+    raw = str(script or "").replace("\n", "\n")
     lines = []
     for line in raw.splitlines():
         clean = re.sub(r"\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]", "", line, flags=re.I).strip()
@@ -211,7 +211,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 r"\t(75,145,\fscx100\fscy100)}"
             )
             text_parts.append(
-                pop + f"{{\\b1\\2c{active_hex}&\\kf{cs}}}"
+                pop + f"{{\b1\2c{active_hex}&\kf{cs}}}"
                 + _ass_escape(str(w.get('text', '')))
             )
             if w is not words[-1]:
@@ -262,7 +262,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         end = min(last_time, start + 3.0)
         if end - start >= 0.45:
             cta_label = "FOLLOW" if tokens[cta_index] == "follow" else "SUBSCRIBE"
-            anim = r"{\\an5\\fad(120,220)\\fscx78\\fscy78\\t(0,180,\\fscx108\\fscy108)\\t(180,300,\\fscx100\\fscy100)}"
+            anim = r"{\an5\fad(120,220)\fscx78\fscy78\t(0,180,\fscx108\fscy108)\t(180,300,\fscx100\fscy100)}"
             x = width // 2
             y = int(height * 0.72)
             events.append(
@@ -274,12 +274,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             bell_x = x + int(cta_fontsize * 2.8)
             bell_y = y - int(cta_fontsize * 0.45)
             bell = (
-                r"{\\an7\\pos(" + str(bell_x) + "," + str(bell_y) + r")"
-                r"\\p1\\bord1\\shad1\\1c&H00FFFFFF&}"
+                r"{\an7\pos(" + str(bell_x) + "," + str(bell_y) + r")"
+                r"\p1\bord1\shad1\1c&H00FFFFFF&}"
                 r"m 22 4 l 16 7 l 12 14 l 11 29 l 6 35 l 6 39 l 38 39 l 38 35 "
                 r"l 33 29 l 32 14 l 28 7 l 22 4 "
                 r"m 18 43 b 18 49 26 49 26 43 l 18 43"
-                r"{\\p0}"
+                r"{\p0}"
             )
             events.append(
                 "Dialogue: 3,"
@@ -296,7 +296,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             events.append(
                 "Dialogue: 2,"
                 f"{_ass_ts(start)},{_ass_ts(end)},CTA,,0,0,0,,"
-                + r"{\\an5\\fad(160,260)\\fscx75\\fscy75\\t(0,220,\\fscx105\\fscy105)}"
+                + r"{\an5\fad(160,260)\fscx75\fscy75\t(0,220,\fscx105\fscy105)}"
                 + "PART 2?"
             )
 
