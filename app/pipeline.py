@@ -1078,7 +1078,7 @@ def generate_video(
     max_part_words: int = 550,
     lang: str | None = None,
     christian: bool = False,
-    caption_style: str = "Cinematic",
+    caption_style: str = "Parrot Pop",
     caption_size: int = 100,
     picker: Picker | None = None,
     stop_event=None,
