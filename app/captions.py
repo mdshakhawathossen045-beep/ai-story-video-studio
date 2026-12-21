@@ -102,48 +102,53 @@ def _ass_color_hex(hexstr: str) -> str:
 CAPTION_STYLES: dict[str, dict[str, Any]] = {
     "Parrot Pop": {
         "font": "DejaVu Sans", "bold": True,
-        "plain": "#7FFF00", "highlight": "#FF3030",
+        "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00000000", "shadow": "&H88000000",
         "outline_w": 5, "shadow_w": 3, "spacing": 1,
         "margin_v": 0.075, "scale": 1.55,
     },
     "Classic": {
-        "bold": False, "plain": "#7FFF00", "highlight": "#FF3030",
+        "bold": False, "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00101828", "shadow": "&H64000000",
         "outline_w": 4, "shadow_w": 0, "spacing": 0, "margin_v": 0.07, "scale": 1.0,
     },
     "Cinematic": {
         "font": "DejaVu Sans", "bold": True,
-        "plain": "#7FFF00", "highlight": "#FF3030",
+        "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00101828", "shadow": "&HAA000000",
         "outline_w": 4, "shadow_w": 3, "spacing": 1,
         "margin_v": 0.075, "scale": 1.45,
     },
     "Minimal": {
-        "bold": False, "plain": "#7FFF00", "highlight": "#FF3030",
+        "bold": False, "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00000000", "shadow": "&H00000000",
         "outline_w": 0, "shadow_w": 0, "spacing": 0, "margin_v": 0.06, "scale": 0.82,
     },
     "Bold Pop": {
-        "bold": True, "plain": "#7FFF00", "highlight": "#FF3030",
+        "bold": True, "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00000000", "shadow": "&H78000000",
         "outline_w": 2, "shadow_w": 2, "spacing": 1, "margin_v": 0.08, "scale": 1.3,
     },
     "Neon": {
-        "bold": True, "plain": "#7FFF00", "highlight": "#FF3030",
+        "bold": True, "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00000000", "shadow": "&H88000000",
         "outline_w": 2, "shadow_w": 2, "spacing": 1, "margin_v": 0.07, "scale": 1.18,
     },
     "Serif": {
-        "font": "Georgia", "bold": False, "plain": "#7FFF00", "highlight": "#FF3030",
+        "font": "Georgia", "bold": False, "plain": "#FFFFFF", "highlight": "#FFE66D",
         "outline": "&H00101828", "shadow": "&H64000000",
         "outline_w": 3, "shadow_w": 1, "spacing": 1, "margin_v": 0.07, "scale": 1.1,
     },
 }
 
 
-# The spoken word highlight cycles through bright colors.
-HIGHLIGHT_PALETTE = ["#7FFF00", "#FF3030"]
+# White is the dominant caption color. Whole 1–3 word chunks occasionally
+# switch to a soft accent; the currently spoken word gets a brighter accent.
+LINE_COLOR_PALETTE = [
+    "#FFFFFF", "#FFFFFF", "#FFE66D", "#FFFFFF",
+    "#FF7777", "#FFFFFF", "#A8E6A1", "#FFFFFF",
+]
+HIGHLIGHT_PALETTE = ["#FF7777", "#A8E6A1", "#FFE66D"]
 
 def _preset_style(name: str) -> dict[str, Any]:
     return dict(CAPTION_STYLES.get(name or "Parrot Pop", CAPTION_STYLES["Parrot Pop"]))
@@ -181,13 +186,13 @@ def build_ass(
 
     hook_fontsize = _clamp(round(height * 0.023), 28, 48)
     hook_style = (
-        f"Style: Hook,DejaVu Sans,{hook_fontsize},&H0000FF7F,&H003030FF,"
+        f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H006DE6FF,"
         f"&H00000000,&H30101018,-1,0,0,0,100,100,0,0,3,2,1,8,40,40,"
         f"{max(18, int(height * 0.045))},1\n" if title else ""
     )
     cta_fontsize = _clamp(round(height * 0.035), 30, 64)
     cta_style = (
-        f"Style: CTA,DejaVu Sans,{cta_fontsize},&H0000FF7F,&H003030FF,"
+        f"Style: CTA,DejaVu Sans,{cta_fontsize},&H00FFFFFF,&H006DE6FF,"
         f"&H00101010,&H001D3FE8,-1,0,0,0,100,100,1,0,3,3,2,5,30,30,0,1\n"
     )
 
@@ -207,22 +212,26 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
     events = []
-    for b in blocks:
+    for block_index, b in enumerate(blocks):
         words = b["words"]
         text_parts: list[str] = []
+        line_hex = _ass_color_hex(LINE_COLOR_PALETTE[block_index % len(LINE_COLOR_PALETTE)])
         for word_index, w in enumerate(words):
             cs = _karaoke_duration_cs(words, word_index)
             active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[word_index % len(HIGHLIGHT_PALETTE)])
-            # Every word gets a quick, readable pop-in instead of a slow uniform fade.
+            # Each word starts hidden, then pops up at its own spoken timestamp.
+            offset_cs = max(0, int(round((float(w["start"]) - float(b["start"])) * 100)))
             pop = (
-                r"{\fad(0,0)\fscx68\fscy68\t(0,65,\fscx118\fscy118)"
-                r"\t(65,115,\fscx100\fscy100)}"
+                r"{\fad(0,0)\alpha&HFF&\fscx68\fscy68"
+                + rf"\t({offset_cs},{offset_cs + 65},\alpha&H00&\fscx118\fscy118)"
+                + rf"\t({offset_cs + 65},{offset_cs + 115},\fscx100\fscy100)"
+                + "}"
             )
             text_parts.append(
-                pop + f"{{\b1\2c{active_hex}&\kf{cs}}}"
+                pop + f"{{\b1\1c{line_hex}&\2c{active_hex}&\kf{cs}}}"
                 + _ass_escape(str(w.get('text', '')))
             )
-            if w is not words[-1]:
+            if word_index < len(words) - 1:
                 text_parts.append(" ")
         line = "".join(text_parts)
         events.append(
