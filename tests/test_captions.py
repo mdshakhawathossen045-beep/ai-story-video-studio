@@ -79,5 +79,54 @@ class CaptionChunkTests(unittest.TestCase):
         self.assertIn(r"\fscx78\fscy78", ass)
         self.assertIn(r"\t(0,75", ass)
 
+
+class ScriptSyncedCtaTests(unittest.TestCase):
+    def test_subscribe_graphic_uses_the_spoken_word_timing(self):
+        words = [
+            {"text": "Please", "start": 0.0, "end": 0.2},
+            {"text": "subscribe", "start": 2.0, "end": 2.5},
+            {"text": "today.", "start": 2.6, "end": 2.9},
+            {"text": "Thank", "start": 3.0, "end": 3.2},
+            {"text": "you.", "start": 3.3, "end": 3.5},
+        ]
+        ass = build_ass([{"word_timings": words}], width=1080, height=1920)
+        self.assertIn("Dialogue: 2,0:00:02.00", ass)
+        self.assertIn("SUBSCRIBE", ass)
+        self.assertIn(r"\p1", ass)
+        self.assertIn(r"\fad(120,220)", ass)
+
+
+    def test_click_bell_phrase_triggers_subscribe_graphic(self):
+        words = [
+            {"text": "Click", "start": 1.0, "end": 1.2},
+            {"text": "the", "start": 1.2, "end": 1.3},
+            {"text": "bell", "start": 1.3, "end": 1.5},
+            {"text": "icon.", "start": 1.5, "end": 1.8},
+        ]
+        ass = build_ass([{"word_timings": words}])
+        self.assertIn("SUBSCRIBE", ass)
+        self.assertIn(r"\p1", ass)
+
+    def test_part_two_graphic_only_appears_when_script_says_part_two(self):
+        words = [
+            {"text": "Watch", "start": 0.0, "end": 0.2},
+            {"text": "part", "start": 1.0, "end": 1.2},
+            {"text": "two.", "start": 1.2, "end": 1.5},
+        ]
+        ass = build_ass([{"word_timings": words}])
+        self.assertIn("PART 2?", ass)
+        self.assertIn("Dialogue: 2,0:00:01.00", ass)
+
+    def test_no_subscribe_or_part_two_graphic_is_invented(self):
+        words = [
+            {"text": "The", "start": 0.0, "end": 0.2},
+            {"text": "secret", "start": 0.2, "end": 0.5},
+            {"text": "remains.", "start": 0.5, "end": 0.9},
+        ]
+        ass = build_ass([{"word_timings": words}])
+        self.assertNotIn("SUBSCRIBE", ass)
+        self.assertNotIn("PART 2?", ass)
+
+
 if __name__ == "__main__":
     unittest.main()

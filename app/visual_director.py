@@ -81,9 +81,10 @@ def _scene_visual_anchor(text: str) -> str:
     if re.search(r"\b(uncover(?:ed|ing)?|excavat(?:e|ed|ing)|dig(?:ging)?|brush(?:ing)?|archaeologists?|explorers?)\b", value):
         return (
             "PRIMARY SUBJECT: active archaeological excavation in progress, with "
-            "archaeologists kneeling and carefully brushing sand from a buried tomb "
-            "and lifting stone fragments. Show excavation tools, disturbed soil layers "
-            "and purposeful hand movement; the discovery itself is the focal point."
+            "one or two archaeologists seen from behind at a distance, or only their hands "
+            "carefully brushing sand from a buried tomb and lifting stone fragments. "
+            "Show excavation tools, disturbed soil layers and purposeful hand movement; "
+            "keep faces out of view and make the discovery itself the focal point."
         )
 
     if re.search(r"\b(hidden|concealed|secret entrance|buried beneath|beneath the desert)\b", value):
@@ -195,7 +196,10 @@ def build_scene_image_prompt(
         "Keep recurring people, clothing, important objects, architecture, geography, "
         "weather and color palette visually consistent across this story. Each scene "
         "must show a different, narration-specific moment rather than repeating a generic "
-        "establishing shot. Use the scene's actual action and subject as the focal point."
+        "establishing shot. Use the scene's actual action and subject as the focal point. "
+        "Use people only when the narration benefits from them; keep most people small, "
+        "distant, turned away, or shown through partial hands and working gestures. "
+        "Avoid close-up faces, portrait framing, crowds, and unnecessary human figures."
     )
     if era == "historical":
         exclusions = (
@@ -215,34 +219,40 @@ def build_scene_image_prompt(
 
     shot_index = int(scene.get("index") or 1) % 6
     shot_variants = [
-        "extreme cinematic close-up of the most important physical clue or object, tactile detail and dramatic shallow depth of field",
-        "wide-scale cinematic reveal that establishes the full location and its atmosphere",
-        "over-the-shoulder investigative viewpoint showing a person actively examining meaningful evidence",
-        "dynamic mid-action frame capturing the exact event described, with clear movement and purposeful gestures",
-        "top-down or angled composition revealing the arrangement of artifacts, maps, documents or environmental clues",
-        "low-angle dramatic composition with a strong foreground subject and layered atmospheric background",
+        "macro close-up of the most important physical clue or object, tactile real-world detail and shallow depth of field",
+        "wide establishing shot with a strong sense of real location, scale and atmosphere",
+        "distant rear-view or over-the-shoulder investigative viewpoint, with no visible face",
+        "documentary mid-action frame capturing the exact narrated event with natural, believable movement",
+        "top-down evidence composition revealing artifacts, maps, documents or environmental clues",
+        "low-angle location shot with a strong foreground subject and layered natural background",
     ]
     varied_shot = shot_variants[shot_index]
     camera_instruction = f"Camera/composition guidance: {camera}. Preserve this requested composition while keeping the scene visually active." if camera else (
         f"Distinct shot direction: {varied_shot}. Change shot scale and viewpoint from neighboring scenes."
     )
     visual_quality = (
-        "VISUAL STORYTELLING PRIORITY: make this frame visually fascinating at first glance, "
-        "like a premium streaming documentary or cinematic mystery film. Show a specific, "
-        "narration-relevant discovery, action, object, clue, environment or consequence. "
-        "Prefer rich foreground detail, dramatic but believable lighting, strong composition, "
-        "layered depth, atmospheric particles and a clear focal point. People must be doing "
-        "something meaningful (examining, uncovering, carrying, recording, discovering), not "
-        "standing motionless and posing. Do not use an empty doorway, generic corridor, generic "
-        "stone wall or anonymous silhouettes as a substitute for the narrated subject. Only show "
+        "VISUAL STORYTELLING PRIORITY: create an immediately compelling, highly realistic frame "
+        "that could pass as a frame captured by a professional real-world documentary camera. "
+        "Use physically plausible light, natural exposure, realistic lens depth, subtle film grain, "
+        "authentic surface wear, true-to-life materials, natural colors and believable atmospheric "
+        "detail. Favor observational documentary photography over glossy concept art. Avoid CGI, "
+        "3D render appearance, illustration, cartoon, anime, plastic skin, waxy surfaces, game "
+        "graphics, artificial symmetry, oversaturated colors, impossible lighting and fantasy "
+        "ornamentation. Show a specific narration-relevant action, object, clue, environment or "
+        "consequence, with a clear focal point and layered depth. People may appear only when "
+        "the story needs them; prefer one or two small distant figures, rear views, cropped hands "
+        "or natural working gestures. Do not make faces, portraits, crowds or bodies dominate "
+        "the frame; do not invent people absent from the narration. Do not use an empty doorway, "
+        "generic corridor or generic wall as a substitute for the narrated subject. Only show "
         "a doorway when the narration specifically describes entering, opening or sealing it. "
-        "When the narration mentions treasure, show the treasure clearly; when it mentions a clue, "
-        "show the clue in close detail; when it mentions a discovery, show the discovery moment."
+        "When the narration mentions treasure, show it clearly; when it mentions a clue, show "
+        "the clue in close detail; when it mentions a discovery, show the discovery moment."
     )
 
     visual_anchor = _scene_visual_anchor(current)
     prompt = (
-        "Create ONE premium cinematic photorealistic documentary film frame, not a collage. "
+        "Create ONE premium photorealistic live-action documentary camera frame, not a collage, "
+        "not CGI and not an illustration. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
         f"Era and setting: {era}. {era_instruction} {exclusions} "
         f"{visual_anchor} "

@@ -177,6 +177,11 @@ def build_ass(
         f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,0,0,3,2,1,8,40,40,"
         f"{max(18, int(height * 0.045))},1\n" if title else ""
     )
+    cta_fontsize = _clamp(round(height * 0.035), 30, 64)
+    cta_style = (
+        f"Style: CTA,DejaVu Sans,{cta_fontsize},&H00FFFFFF,&H00FFFFFF,"
+        f"&H00101010,&H001D3FE8,-1,0,0,0,100,100,1,0,3,3,2,5,30,30,0,1\n"
+    )
 
     header = f"""[Script Info]
 ScriptType: v4.00+
@@ -188,7 +193,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,{use_font},{fontsize},{plain_hex},{high_hex},{st.get('outline', '&H00101828')},{st.get('shadow', '&H64000000')},{bold},{italic},0,0,100,100,{spacing},0,1,{outline_w},{shadow_w},2,{max(40, width // 10)},{max(40, width // 10)},{margin_v},1
-{hook_style}
+{hook_style}{cta_style}
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
@@ -206,7 +211,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 r"\t(75,145,\fscx100\fscy100)}"
             )
             text_parts.append(
-                pop + f"{{\\b1\\2c{active_hex}&\\kf{cs}}}"
+                pop + f"{{\b1\2c{active_hex}&\kf{cs}}}"
                 + _ass_escape(str(w.get('text', '')))
             )
             if w is not words[-1]:
@@ -228,6 +233,75 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 f"{_ass_ts(0)},{_ass_ts(hook_end)},Hook,,0,0,0,,"
                 + r"{\an8\pos(" + str(width // 2) + "," + str(hook_y) + r")\fad(180,180)}"
                 + safe_title
+            )
+
+    # Add a graphic CTA only when the script itself speaks the relevant words.
+    # Word timings come from Edge-TTS, so the graphic appears with the spoken CTA.
+    timed_words = [
+        {"text": str(w.get("text", "")), "start": float(w["start"]), "end": float(w["end"])}
+        for block in blocks for w in block["words"]
+    ]
+    tokens = [re.sub(r"[^a-z0-9]+", "", w["text"].lower()) for w in timed_words]
+    last_time = max((w["end"] for w in timed_words), default=0.0)
+
+    def _phrase_index(phrase: tuple[str, ...]) -> int | None:
+        size = len(phrase)
+        for pos in range(max(0, len(tokens) - size + 1)):
+            if tuple(tokens[pos:pos + size]) == phrase:
+                return pos
+        return None
+
+    cta_index = next(
+        (i for i, token in enumerate(tokens) if token in {"subscribe", "subscribes", "subscribed"}),
+        None,
+    )
+    if cta_index is None:
+        cta_index = _phrase_index(("click", "the", "bell", "icon"))
+    if cta_index is None:
+        cta_index = _phrase_index(("click", "bell", "icon"))
+    if cta_index is None:
+        cta_index = _phrase_index(("follow", "this", "channel"))
+    if cta_index is not None and last_time > 0:
+        start = timed_words[cta_index]["start"]
+        end = min(last_time, start + 3.0)
+        if end - start >= 0.45:
+            cta_label = "FOLLOW" if tokens[cta_index] == "follow" else "SUBSCRIBE"
+            anim = r"{\an5\fad(120,220)\fscx78\fscy78\t(0,180,\fscx108\fscy108)\t(180,300,\fscx100\fscy100)}"
+            x = width // 2
+            y = int(height * 0.72)
+            events.append(
+                "Dialogue: 2,"
+                f"{_ass_ts(start)},{_ass_ts(end)},CTA,,0,0,0,,"
+                + anim + cta_label
+            )
+            # A simple vector bell is used instead of emoji, avoiding font/rendering issues.
+            bell_x = x + int(cta_fontsize * 2.8)
+            bell_y = y - int(cta_fontsize * 0.45)
+            bell = (
+                r"{\an7\pos(" + str(bell_x) + "," + str(bell_y) + r")"
+                r"\p1\bord1\shad1\1c&H00FFFFFF&}"
+                r"m 22 4 l 16 7 l 12 14 l 11 29 l 6 35 l 6 39 l 38 39 l 38 35 "
+                r"l 33 29 l 32 14 l 28 7 l 22 4 "
+                r"m 18 43 b 18 49 26 49 26 43 l 18 43"
+                r"{\p0}"
+            )
+            events.append(
+                "Dialogue: 3,"
+                f"{_ass_ts(start)},{_ass_ts(end)},CTA,,0,0,0,," + bell
+            )
+
+    part_two_index = _phrase_index(("part", "two"))
+    if part_two_index is None:
+        part_two_index = _phrase_index(("part", "2"))
+    if part_two_index is not None and last_time > 0:
+        start = timed_words[part_two_index]["start"]
+        end = min(last_time, start + 2.8)
+        if end - start >= 0.45:
+            events.append(
+                "Dialogue: 2,"
+                f"{_ass_ts(start)},{_ass_ts(end)},CTA,,0,0,0,,"
+                + r"{\an5\fad(160,260)\fscx75\fscy75\t(0,220,\fscx105\fscy105)}"
+                + "PART 2?"
             )
 
     if not events:
