@@ -95,6 +95,18 @@ class ScriptSyncedCtaTests(unittest.TestCase):
         self.assertIn(r"\p1", ass)
         self.assertIn(r"\fad(120,220)", ass)
 
+
+    def test_click_bell_phrase_triggers_subscribe_graphic(self):
+        words = [
+            {"text": "Click", "start": 1.0, "end": 1.2},
+            {"text": "the", "start": 1.2, "end": 1.3},
+            {"text": "bell", "start": 1.3, "end": 1.5},
+            {"text": "icon.", "start": 1.5, "end": 1.8},
+        ]
+        ass = build_ass([{"word_timings": words}])
+        self.assertIn("SUBSCRIBE", ass)
+        self.assertIn(r"\\p1", ass)
+
     def test_part_two_graphic_only_appears_when_script_says_part_two(self):
         words = [
             {"text": "Watch", "start": 0.0, "end": 0.2},
