@@ -25,7 +25,7 @@ from app.pipeline import generate_video
 STYLES = ["cinematic", "documentary", "horror", "emotional", "motivational",
           "news", "drone", "vlog", "kids", "noir", "christian"]
 FORMATS = ["16:9", "9:16", "1:1"]
-CAPTION_STYLES = ["Classic", "Cinematic", "Minimal", "Bold Pop", "Neon", "Serif"]
+CAPTION_STYLES = ["Parrot Pop", "Classic", "Cinematic", "Minimal", "Bold Pop", "Neon", "Serif"]
 LANGS = ["auto"] + [lbl for code, lbl in language.LANG_LABELS.items()]
 HOME = Path(__file__).resolve().parent
 OUT_DIR = HOME / "downloads"
@@ -148,7 +148,7 @@ with gr.Blocks(title="AI Story Video Studio", theme=gr.themes.Base(
             style = gr.Dropdown(choices=STYLES, value="cinematic", label="Style")
             fmt = gr.Dropdown(choices=FORMATS, value="16:9", label="Format")
             lang = gr.Dropdown(choices=LANGS, value="auto", label="Language")
-            caption_style = gr.Dropdown(choices=CAPTION_STYLES, value="Classic",
+            caption_style = gr.Dropdown(choices=CAPTION_STYLES, value="Parrot Pop",
                                         label="Caption style")
             caption_size = gr.Slider(50, 200, value=100, step=5,
                                      label="Caption size (%)")

@@ -298,7 +298,7 @@ class AutoVideoStudioApp(ctk.CTk):
             tab_cap, values=list(captions.CAPTION_STYLES.keys()), width=180,
             dynamic_resizing=False)
         self.caption_style_menu.grid(row=2, column=0, sticky="w", padx=2, pady=(0, 5))
-        self.caption_style_menu.set("Classic")
+        self.caption_style_menu.set("Parrot Pop")
         ctk.CTkLabel(tab_cap, text="Size", font=lab, text_color=TEXT_SECONDARY)\
             .grid(row=1, column=1, sticky="w", padx=(16, 2), pady=(1, 0))
         self.caption_size_var = ctk.DoubleVar(value=100.0)

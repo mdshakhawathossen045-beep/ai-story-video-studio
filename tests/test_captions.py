@@ -69,15 +69,25 @@ class CaptionChunkTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "still image rejected"):
                 _prepare_part("ffmpeg", Path(tmp) / "photo.jpg", Path(tmp) / "out.mp4", 1, 1920, 1080, 0)
 
-    def test_default_ass_style_is_bold_cinematic(self):
+    def test_parrot_pop_uses_only_green_and_red_large_bold_captions(self):
+        words = [{"text": "Lost", "start": 0.0, "end": 0.3}]
+        ass = build_ass([{"word_timings": words}], width=1920, height=1080,
+                        style="Parrot Pop")
+        self.assertIn("Style: Cap,DejaVu Sans,121", ass)
+        self.assertIn("&H0000FF7F", ass)
+        self.assertIn("&H003030FF", ass)
+        self.assertNotIn("&H00FFFFFF", ass)
+        self.assertNotIn("&H0000D7FF", ass)
+
+    def test_default_ass_style_is_bold_parrot_pop(self):
         words = [{"text": "Hello", "start": 0.0, "end": 0.3}]
         ass = build_ass([{"word_timings": words}])
         self.assertIn("Style: Cap,DejaVu Sans", ass)
         # Cinematic preset has bold enabled and a quick fade/scale pop.
         self.assertIn(",-1,0,0,0,100,100", ass)
-        self.assertIn(r"\fad(25,55)", ass)
-        self.assertIn(r"\fscx78\fscy78", ass)
-        self.assertIn(r"\t(0,75", ass)
+        self.assertIn(r"\fad(0,0)", ass)
+        self.assertIn(r"\fscx68\fscy68", ass)
+        self.assertIn(r"\t(0,65", ass)
 
 
 class ScriptSyncedCtaTests(unittest.TestCase):
