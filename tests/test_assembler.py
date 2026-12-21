@@ -20,8 +20,8 @@ class CameraMotionTests(unittest.TestCase):
     def test_alternates_push_pull_and_pan_styles(self):
         push, _, _ = _camera_motion_expressions(0)
         pull, _, _ = _camera_motion_expressions(1)
-        horizontal_pan, _, _ = _camera_motion_expressions(2)
-        vertical_reveal, _, _ = _camera_motion_expressions(3)
+        _, horizontal_pan, _ = _camera_motion_expressions(2)
+        _, _, vertical_reveal = _camera_motion_expressions(3)
         self.assertIn("min(", push)
         self.assertIn("max(", pull)
         self.assertIn("on*0.10", horizontal_pan)
