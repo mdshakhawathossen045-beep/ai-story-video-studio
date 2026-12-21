@@ -228,7 +228,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 + "}"
             )
             text_parts.append(
-                pop + f"{{\b1\1c{line_hex}&\2c{active_hex}&\kf{cs}}}"
+                pop + rf"{{\b1\1c{line_hex}&\2c{active_hex}&\kf{cs}}}"
                 + _ass_escape(str(w.get('text', '')))
             )
             if word_index < len(words) - 1:
