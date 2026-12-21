@@ -146,7 +146,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 HIGHLIGHT_PALETTE = ["#7FFF00", "#FF3030"]
 
 def _preset_style(name: str) -> dict[str, Any]:
-    return dict(CAPTION_STYLES.get(name or "Cinematic", CAPTION_STYLES["Cinematic"]))
+    return dict(CAPTION_STYLES.get(name or "Parrot Pop", CAPTION_STYLES["Parrot Pop"]))
 
 
 def _clamp(v: int, lo: int, hi: int) -> int:
@@ -160,14 +160,15 @@ def build_ass(
     highlight: str | None = None,
     plain: str | None = None,
     font: str = "DejaVu Sans",
-    style: str = "Cinematic",
+    style: str = "Parrot Pop",
     size_pct: int = 100,
     title: str | None = None,
 ) -> str:
     blocks = caption_blocks(scenes, width, height)
     st = _preset_style(style)
-    base = max(30, min(int(height * 0.052), 76))
-    fontsize = _clamp(round(base * float(st.get("scale", 1.0)) * size_pct / 100.0), 16, 112)
+    # Large kinetic captions, constrained by both frame height and width.
+    base = min(height * 0.072, width * 0.085)
+    fontsize = _clamp(round(base * float(st.get("scale", 1.0)) * size_pct / 100.0), 28, 128)
     margin_v = max(24, int(height * float(st.get("margin_v", 0.07))))
     plain_hex = _ass_color_hex(plain or st.get("plain", "#FFFFFF"))
     high_hex = _ass_color_hex(highlight or st.get("highlight", "#FFD54A"))
@@ -180,13 +181,13 @@ def build_ass(
 
     hook_fontsize = _clamp(round(height * 0.023), 28, 48)
     hook_style = (
-        f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H0000D7FF,"
-        f"&H0000C8FF,&H30101018,-1,0,0,0,100,100,0,0,3,2,1,8,40,40,"
+        f"Style: Hook,DejaVu Sans,{hook_fontsize},&H0000FF7F,&H003030FF,"
+        f"&H00000000,&H30101018,-1,0,0,0,100,100,0,0,3,2,1,8,40,40,"
         f"{max(18, int(height * 0.045))},1\n" if title else ""
     )
     cta_fontsize = _clamp(round(height * 0.035), 30, 64)
     cta_style = (
-        f"Style: CTA,DejaVu Sans,{cta_fontsize},&H00FFFFFF,&H00FFFFFF,"
+        f"Style: CTA,DejaVu Sans,{cta_fontsize},&H0000FF7F,&H003030FF,"
         f"&H00101010,&H001D3FE8,-1,0,0,0,100,100,1,0,3,3,2,5,30,30,0,1\n"
     )
 
@@ -214,8 +215,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[word_index % len(HIGHLIGHT_PALETTE)])
             # Every word gets a quick, readable pop-in instead of a slow uniform fade.
             pop = (
-                r"{\fad(25,55)\fscx78\fscy78\t(0,75,\fscx112\fscy112)"
-                r"\t(75,145,\fscx100\fscy100)}"
+                r"{\fad(0,0)\fscx68\fscy68\t(0,65,\fscx118\fscy118)"
+                r"\t(65,115,\fscx100\fscy100)}"
             )
             text_parts.append(
                 pop + f"{{\b1\2c{active_hex}&\kf{cs}}}"
