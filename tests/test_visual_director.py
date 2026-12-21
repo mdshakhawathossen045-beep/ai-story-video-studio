@@ -86,7 +86,7 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         prompt = build_scene_image_prompt(scenes[0], scenes, "historical mystery").lower()
         self.assertIn("one or two archaeologists seen from behind", prompt)
         self.assertIn("keep faces out of view", prompt)
-        self.assertIn("do not make faces, portraits, crowds or bodies dominate", prompt)
+        self.assertIn("avoid close-up faces, portrait framing, crowds", prompt)
 
     def test_scene_prompt_is_bounded(self):
         scenes = [{"index": 1, "narration": "A long story " * 400}]
