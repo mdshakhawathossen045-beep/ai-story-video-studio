@@ -100,6 +100,13 @@ def _ass_color_hex(hexstr: str) -> str:
 # font size; the UI's size slider scales it further. All styles sit centered
 # near the bottom so they never cover the subject.
 CAPTION_STYLES: dict[str, dict[str, Any]] = {
+    "Parrot Pop": {
+        "font": "DejaVu Sans", "bold": True,
+        "plain": "#7FFF00", "highlight": "#FF3030",
+        "outline": "&H00000000", "shadow": "&H88000000",
+        "outline_w": 5, "shadow_w": 3, "spacing": 1,
+        "margin_v": 0.075, "scale": 1.55,
+    },
     "Classic": {
         "bold": False, "plain": "#FFFFFF", "highlight": "#FFD54A",
         "outline": "&H00101828", "shadow": "&H64000000",
@@ -136,7 +143,7 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 
 
 # The spoken word highlight cycles through bright colors.
-HIGHLIGHT_PALETTE = ["#FFFFFF", "#FFD700", "#7CFC00", "#FF3B30"]
+HIGHLIGHT_PALETTE = ["#7FFF00", "#FF3030"]
 
 def _preset_style(name: str) -> dict[str, Any]:
     return dict(CAPTION_STYLES.get(name or "Cinematic", CAPTION_STYLES["Cinematic"]))
