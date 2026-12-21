@@ -17,7 +17,7 @@ CaptionLine = dict[str, Any]
 
 def make_hook_title(script: str, max_words: int = 7) -> str:
     """Create a short, non-spoken top hook from the opening narration."""
-    raw = str(script or "").replace("\n", "\n")
+    raw = str(script or "").replace("\\n", "\n")
     lines = []
     for line in raw.splitlines():
         clean = re.sub(r"\[(?:subtitles?|captions?)\s*:\s*(?:on|off)\s*\]", "", line, flags=re.I).strip()
