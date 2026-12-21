@@ -256,6 +256,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         None,
     )
     if cta_index is None:
+        cta_index = _phrase_index(("click", "the", "bell", "icon"))
+    if cta_index is None:
+        cta_index = _phrase_index(("click", "bell", "icon"))
+    if cta_index is None:
         cta_index = _phrase_index(("follow", "this", "channel"))
     if cta_index is not None and last_time > 0:
         start = timed_words[cta_index]["start"]
