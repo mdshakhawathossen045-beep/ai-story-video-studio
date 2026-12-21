@@ -69,6 +69,16 @@ class CaptionChunkTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "still image rejected"):
                 _prepare_part("ffmpeg", Path(tmp) / "photo.jpg", Path(tmp) / "out.mp4", 1, 1920, 1080, 0)
 
+    def test_parrot_pop_uses_only_green_and_red_large_bold_captions(self):
+        words = [{"text": "Lost", "start": 0.0, "end": 0.3}]
+        ass = build_ass([{"word_timings": words}], width=1920, height=1080,
+                        style="Parrot Pop")
+        self.assertIn("Style: Cap,DejaVu Sans,128", ass)
+        self.assertIn("&H0000FF7F", ass)
+        self.assertIn("&H003030FF", ass)
+        self.assertNotIn("&H00FFFFFF", ass)
+        self.assertNotIn("&H0000D7FF", ass)
+
     def test_default_ass_style_is_bold_cinematic(self):
         words = [{"text": "Hello", "start": 0.0, "end": 0.3}]
         ass = build_ass([{"word_timings": words}])
