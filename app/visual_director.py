@@ -41,6 +41,50 @@ def _scene_visual_anchor(text: str) -> str:
     """Choose the most specific physical subject described by this narration beat."""
     value = (text or "").lower()
 
+    # Mystery scenes must depict the exact clue/action, not repeat a generic house.
+    if re.search(r"\b(abandoned|forgotten|old) house\b", value):
+        return (
+            "PRIMARY SUBJECT: a distinctive isolated old timber-and-stone house at the edge "
+            "of a deserted village at blue hour, wet uneven path leading toward it, one "
+            "upper window faintly glowing, layered foreground branches and atmospheric fog. "
+            "Wide cinematic establishing composition with strong visual depth; no snow unless "
+            "the narration explicitly mentions snow."
+        )
+    if re.search(r"\b(window|glow|light|midnight)\b", value):
+        return (
+            "PRIMARY SUBJECT: a tight cinematic view of one old house window glowing warmly "
+            "against a deep blue-black night, rain beads on aged glass, subtle curtain movement "
+            "and surrounding darkness. The lit window is the unmistakable focal point; do not "
+            "show a generic house-wide establishing shot."
+        )
+    if re.search(r"\b(locked|lock|keyhole|door|doors)\b", value):
+        return (
+            "PRIMARY SUBJECT: an extreme close-up of a weathered locked front door, aged iron "
+            "lock and keyhole sharply visible, peeling paint and tactile wood grain, a narrow "
+            "shaft of moonlight across the lock. Make the lock the clear focal point, not an "
+            "empty corridor or unrelated exterior."
+        )
+    if re.search(r"\b(footprints|footsteps|footprint)\b", value):
+        return (
+            "PRIMARY SUBJECT: fresh distinct footprints pressed into damp soil directly "
+            "outside an old locked front door, viewed from a low ground-level angle with "
+            "sharp foreground detail and the door softly visible behind. The direction of "
+            "the prints must be visually readable; no people or extra tracks."
+        )
+    if re.search(r"\b(knocks|knocked|knocking)\b", value):
+        return (
+            "PRIMARY SUBJECT: close-up of the old wooden door from outside as a subtle "
+            "vibration disturbs dust near its iron fittings, with suspenseful side lighting "
+            "and tactile detail; do not invent a visible ghost or attacker."
+        )
+    if re.search(r"\b(traveler|traveller|curious|stepped closer|approached)\b", value):
+        return (
+            "PRIMARY SUBJECT: a lone traveler seen from behind at a distance, standing on "
+            "a wet village path and cautiously approaching the isolated old house, coat "
+            "moving slightly in the wind, glowing window ahead. No visible face; the house "
+            "and traveler's direction of attention must both read clearly."
+        )
+
     # A question about the person buried in a tomb needs burial evidence,
     # not another exterior doorway or a generic desert establishing shot.
     if re.search(r"\b(who had been buried|buried there|burial chamber|sarcophagus|burial)\b", value):
@@ -233,9 +277,9 @@ def build_scene_image_prompt(
     visual_quality = (
         "VISUAL STORYTELLING PRIORITY: create an immediately compelling, highly realistic frame "
         "that could pass as a frame captured by a professional real-world documentary camera. "
-        "Use physically plausible light, natural exposure, realistic lens depth, subtle film grain, "
-        "authentic surface wear, true-to-life materials, natural colors and believable atmospheric "
-        "detail. Favor observational documentary photography over glossy concept art. Avoid CGI, "
+        "Use physically plausible but expressive cinematic lighting, rich tonal contrast, natural exposure, realistic lens depth, subtle film grain, "
+        "authentic surface wear, true-to-life materials, carefully art-directed color grading, natural colors and believable atmospheric "
+        "detail. Make every frame visually memorable with a strong focal subject, foreground framing, layered depth, deliberate composition and a clear emotional mood. Favor premium cinematic live-action photography over flat generic stock framing. Avoid CGI, "
         "3D render appearance, illustration, cartoon, anime, plastic skin, waxy surfaces, game "
         "graphics, artificial symmetry, oversaturated colors, impossible lighting and fantasy "
         "ornamentation. Show a specific narration-relevant action, object, clue, environment or "
