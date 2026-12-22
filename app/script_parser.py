@@ -27,7 +27,7 @@ PROMPT_SECTION_STOP_RE = re.compile(
     re.IGNORECASE,
 )
 STORY_SCRIPT_HEADING_RE = re.compile(
-    r"^\s*(?:#{1,6}\s*)?(?:\*\*)?story\s+(?:script|/\s*narration)"
+    r"^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:story\s+(?:script|/\s*narration)|narration)"
     r"\s*:?(?:\*\*)?\s*$", re.IGNORECASE
 )
 
@@ -58,8 +58,8 @@ def extract_story_script(text: str) -> str:
     # section labels, so locate the Story Script label inline and stop at the
     # next known production-direction heading.
     story_match = re.search(
-        r"(?i)(?:^|\s)(?:#{1,6}\s*)?(?:\*\*)?story\s+"
-        r"(?:script|/\s*narration)\s*:?(?:\*\*)?[ \t]*",
+        r"(?i)(?:^|\s)(?:#{1,6}\s*)?(?:\*\*)?(?:story\s+"
+        r"(?:script|/\s*narration)|narration)\s*:?(?:\*\*)?[ \t]*",
         raw,
     )
     if not story_match:
