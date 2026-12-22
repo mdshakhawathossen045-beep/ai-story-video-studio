@@ -69,7 +69,7 @@ class CaptionChunkTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "still image rejected"):
                 _prepare_part("ffmpeg", Path(tmp) / "photo.jpg", Path(tmp) / "out.mp4", 1, 1920, 1080, 0)
 
-    def test_parrot_pop_uses_white_base_and_three_soft_accent_colors(self):
+    def test_parrot_pop_uses_white_base_and_vivid_red_green_yellow(self):
         words = [
             {"text": "Lost", "start": 0.0, "end": 0.3},
             {"text": "inside", "start": 0.3, "end": 0.6},
@@ -78,9 +78,9 @@ class CaptionChunkTests(unittest.TestCase):
                         style="Parrot Pop")
         self.assertIn("Style: Cap,DejaVu Sans,121", ass)
         self.assertIn("&H00FFFFFF", ass)
-        self.assertIn("&H007777FF", ass)
-        self.assertIn("&H00A1E6A8", ass)
-        self.assertIn("&H006DE6FF", ass)
+        self.assertIn("&H004D4DFF", ass)
+        self.assertIn("&H006BD955", ass)
+        self.assertIn("&H004DD8FF", ass)
 
     def test_words_pop_in_sequentially_from_their_own_spoken_start(self):
         words = [
@@ -90,8 +90,8 @@ class CaptionChunkTests(unittest.TestCase):
         ]
         ass = build_ass([{"word_timings": words}], width=1080, height=1920)
         self.assertIn(r"\alpha&HFF&", ass)
-        self.assertIn(r"\t(30,95,\alpha&H00&", ass)
-        self.assertIn(r"\t(50,115,\alpha&H00&", ass)
+        self.assertIn(r"\t(30,100,\alpha&H00&", ass)
+        self.assertIn(r"\t(50,120,\alpha&H00&", ass)
 
     def test_default_ass_style_is_bold_parrot_pop(self):
         words = [{"text": "Hello", "start": 0.0, "end": 0.3}]
@@ -99,9 +99,9 @@ class CaptionChunkTests(unittest.TestCase):
         self.assertIn("Style: Cap,DejaVu Sans", ass)
         # Cinematic preset has bold enabled and a quick fade/scale pop.
         self.assertIn(",-1,0,0,0,100,100", ass)
-        self.assertIn(r"\fad(0,0)", ass)
-        self.assertIn(r"\fscx68\fscy68", ass)
-        self.assertIn(r"\t(0,65", ass)
+        self.assertIn(r"\fad(35,110)", ass)
+        self.assertIn(r"\fscx72\fscy72", ass)
+        self.assertIn(r"\t(0,70", ass)
 
 
 class ScriptSyncedCtaTests(unittest.TestCase):
