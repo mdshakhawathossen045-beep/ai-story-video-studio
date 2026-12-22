@@ -160,3 +160,45 @@ Output: 9:16 MP4."""
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_labeled_narration_section_excludes_visual_and_production_directions(self):
+        prompt = (
+            "Create a cinematic documentary-style mystery video. "
+            "Title: The Mystery of the Abandoned House "
+            "Narration: “Deep in the heart of a forgotten forest, an abandoned house "
+            "stands in silence. Locals say its windows glow at night, even though "
+            "nobody has lived there for decades. But what really happened inside?” "
+            "Visual direction: Show a mysterious abandoned house and an old window. "
+            "Voice: Use a deep American male voice. "
+            "Subtitles: Use large bold captions. Output: 9:16 MP4."
+        )
+        scenes = parse_script(prompt)
+        narration = " ".join(scene["narration"] for scene in scenes)
+        self.assertEqual(
+            narration,
+            "Deep in the heart of a forgotten forest, an abandoned house stands in "
+            "silence. Locals say its windows glow at night, even though nobody has "
+            "lived there for decades. But what really happened inside?",
+        )
+        self.assertNotIn("Visual direction", narration)
+        self.assertNotIn("American male voice", narration)
+        self.assertNotIn("Subtitles", narration)
+
+    def test_multiline_narration_heading_extracts_only_story(self):
+        prompt = """Title: The Lost City
+
+Narration:
+A forgotten city lay beneath the sand.
+Who built it?
+
+Visual direction:
+Show ancient ruins and a desert.
+
+Voice:
+Use a calm voice."""
+        scenes = parse_script(prompt)
+        self.assertEqual(
+            " ".join(scene["narration"] for scene in scenes),
+            "A forgotten city lay beneath the sand. Who built it?",
+        )
