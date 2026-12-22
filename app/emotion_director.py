@@ -29,9 +29,9 @@ _RULES = (
 )
 
 _PROFILES = {
-    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "+0%", "pitch": "+1Hz", "volume": "+6%"},
+    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "-1%", "pitch": "+2Hz", "volume": "+10%"},
     "fear":    {"emotion": "fear", "delivery": "intense_tense", "rate": "-6%", "pitch": "-2Hz", "volume": "+10%"},
-    "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-14%", "pitch": "-2Hz"},
+    "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-12%", "pitch": "-3Hz", "volume": "+5%"},
     "happy":   {"emotion": "happy", "delivery": "bright_warm", "rate": "+1%", "pitch": "+1Hz"},
     "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+6%", "pitch": "+1Hz"},
     "calm":    {"emotion": "calm", "delivery": "calm_gentle", "rate": "-9%", "pitch": "-1Hz"},
