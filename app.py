@@ -22,8 +22,9 @@ import gradio as gr
 from app import language, tts
 from app.pipeline import generate_video
 
-STYLES = ["cinematic", "documentary", "horror", "emotional", "motivational",
-          "news", "drone", "vlog", "kids", "noir", "christian"]
+STYLES = ["cinematic", "documentary", "facts", "history", "mystery",
+          "sleeping-story", "horror", "emotional", "motivational",
+          "news", "drone", "vlog", "noir", "christian"]
 FORMATS = ["16:9", "9:16", "1:1"]
 CAPTION_STYLES = ["Parrot Pop", "Classic", "Cinematic", "Minimal", "Bold Pop", "Neon", "Serif"]
 LANGS = ["auto"] + [lbl for code, lbl in language.LANG_LABELS.items()]
@@ -49,6 +50,7 @@ def _worker(script: str, opts: dict) -> None:
             output_dir=str(OUT_DIR),
             project_name="story",
             voice=opts["voice"],
+            user_voiceover=opts.get("voiceover"),
             lang=None if opts["lang"] == "auto" else opts["lang"],
             style=opts["style"],
             fmt=opts["fmt"],
@@ -70,8 +72,9 @@ def _worker(script: str, opts: dict) -> None:
 
 
 def run(script: str, voice: str, style: str, fmt: str, lang: str,
-        captions: bool, music: bool, ai: bool, caption_style: str,
-        caption_size: int, progress: gr.Progress = gr.Progress()):
+        voiceover: str | None, captions: bool, music: bool, ai: bool,
+        caption_style: str, caption_size: int,
+        progress: gr.Progress = gr.Progress()):
     if not script or not script.strip():
         raise gr.Error("Please paste a story script first.")
     if len(script.strip()) > 6000:
@@ -86,6 +89,7 @@ def run(script: str, voice: str, style: str, fmt: str, lang: str,
         "voice": voice, "style": style, "fmt": fmt, "lang": lang,
         "captions": captions, "music": music, "use_ai": ai,
         "caption_style": caption_style, "caption_size": caption_size,
+        "voiceover": voiceover,
     }
     threading.Thread(target=_worker, args=(script, opts), daemon=True).start()
 
@@ -121,9 +125,10 @@ def run(script: str, voice: str, style: str, fmt: str, lang: str,
 
 def _info() -> str:
     return (
-        "Paste a story below and press **Render**. The voice reads it, scenes get "
-        "exact word-timed clips and captions, and you download the finished MP4.\n\n"
-        "• **Voice & music need no keys.**\n"
+        "Paste a story below and press **Render**. Upload an MP3/WAV voiceover to use "
+        "your own TTSMaker, ElevenLabs, or other narration; leave it empty for built-in voice. "
+        "The app analyzes word timings and synchronizes scenes and captions.\n\n"
+        "• **Built-in voice & music need no keys.**\n"
         "• Optional AI director + stock keys go in your own copy (desktop app) — "
         "here the AI director is off by default.\n"
         "• One render at a time; long stories can take a few minutes."
@@ -148,6 +153,9 @@ with gr.Blocks(title="AI Story Video Studio", theme=gr.themes.Base(
             style = gr.Dropdown(choices=STYLES, value="cinematic", label="Style")
             fmt = gr.Dropdown(choices=FORMATS, value="16:9", label="Format")
             lang = gr.Dropdown(choices=LANGS, value="auto", label="Language")
+            voiceover = gr.Audio(
+                sources=["upload"], type="filepath", label="Optional external voiceover (MP3/WAV)"
+            )
             caption_style = gr.Dropdown(choices=CAPTION_STYLES, value="Parrot Pop",
                                         label="Caption style")
             caption_size = gr.Slider(50, 200, value=100, step=5,
@@ -161,8 +169,8 @@ with gr.Blocks(title="AI Story Video Studio", theme=gr.themes.Base(
     status = gr.Markdown("*Waiting… tell me a story and press Render.*")
     pct = gr.Label("0%")
 
-    render.click(run, inputs=[script, voice, style, fmt, lang, captions, music,
-                              ai, caption_style, caption_size],
+    render.click(run, inputs=[script, voice, style, fmt, lang, voiceover,
+                              captions, music, ai, caption_style, caption_size],
                  outputs=[video, status, pct])
     clear.click(lambda: ("", None, "*Waiting…*", "0%"),
                 outputs=[script, video, status, pct])
