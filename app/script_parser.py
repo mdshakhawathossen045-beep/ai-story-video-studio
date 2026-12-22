@@ -19,7 +19,7 @@ _PROMPT_STOP_NAMES = (
     r"voice(?:\s*/\s*narration)?(?:\s+direction)?|"
     r"caption\s+direction|subtitle(?:s)?(?:\s+direction)?|"
     r"camera(?:\s+and\s+editing)?|audio\s+and\s+editing|"
-    r"editing\s+direction|final\s+(?:quality|goal)|output\s+(?:requirements|format)"
+    r"editing\s+direction|final\s+(?:quality|goal)|output(?:\s+(?:requirements|format))?"
 )
 PROMPT_SECTION_STOP_RE = re.compile(
     rf"^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[.)]\s*)?(?:{_PROMPT_STOP_NAMES})"
@@ -30,6 +30,15 @@ STORY_SCRIPT_HEADING_RE = re.compile(
     r"^\s*(?:#{1,6}\s*)?(?:\*\*)?(?:story\s+(?:script|/\s*narration)|narration)"
     r"\s*:?(?:\*\*)?\s*$", re.IGNORECASE
 )
+
+def _trim_wrapping_quotes(text: str) -> str:
+    """Remove one pair of quotation marks around a labeled narration block."""
+    value = (text or "").strip()
+    pairs = {'"': '"', "'": "'", "“": "”", "‘": "’"}
+    if len(value) >= 2 and value[0] in pairs and value[-1] == pairs[value[0]]:
+        return value[1:-1].strip()
+    return value
+
 
 def extract_story_script(text: str) -> str:
     """Extract only narration from structured prompts, including flattened UI input."""
@@ -51,7 +60,7 @@ def extract_story_script(text: str) -> str:
             ):
                 break
             body.append(line)
-        return "\n".join(body).strip()
+        return _trim_wrapping_quotes("\n".join(body))
 
     # GitHub's workflow-dispatch form can collapse the entire prompt into one
     # line. In that case the line-based heading checks above cannot see the
@@ -72,7 +81,7 @@ def extract_story_script(text: str) -> str:
     )
     if stop_match:
         body = body[:stop_match.start()]
-    return body.strip()
+    return _trim_wrapping_quotes(body)
 
 def strip_caption_directives(text: str) -> str:
     """Remove caption control tokens wherever they occur, including flattened input."""
