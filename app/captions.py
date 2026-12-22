@@ -145,10 +145,10 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 # White is the dominant caption color. Whole 1–3 word chunks occasionally
 # switch to a soft accent; the currently spoken word gets a brighter accent.
 LINE_COLOR_PALETTE = [
-    "#FFFFFF", "#FFFFFF", "#FFE66D", "#FFFFFF",
-    "#FF7777", "#FFFFFF", "#A8E6A1", "#FFFFFF",
+    "#FFFFFF", "#FFFFFF", "#FFD84D", "#FFFFFF",
+    "#FF4D4D", "#FFFFFF", "#55D96B", "#FFFFFF",
 ]
-HIGHLIGHT_PALETTE = ["#FF7777", "#A8E6A1", "#FFE66D"]
+HIGHLIGHT_PALETTE = ["#FF4D4D", "#55D96B", "#FFD84D"]
 
 def _preset_style(name: str) -> dict[str, Any]:
     return dict(CAPTION_STYLES.get(name or "Parrot Pop", CAPTION_STYLES["Parrot Pop"]))
@@ -222,9 +222,9 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             # Each word starts hidden, then pops up at its own spoken timestamp.
             offset_cs = max(0, int(round((float(w["start"]) - float(b["start"])) * 100)))
             pop = (
-                r"{\fad(0,0)\alpha&HFF&\fscx68\fscy68"
-                + rf"\t({offset_cs},{offset_cs + 65},\alpha&H00&\fscx118\fscy118)"
-                + rf"\t({offset_cs + 65},{offset_cs + 115},\fscx100\fscy100)"
+                r"{\fad(35,110)\alpha&HFF&\fscx72\fscy72"
+                + rf"\t({offset_cs},{offset_cs + 70},\alpha&H00&\fscx112\fscy112)"
+                + rf"\t({offset_cs + 70},{offset_cs + 145},\fscx100\fscy100)"
                 + "}"
             )
             text_parts.append(
