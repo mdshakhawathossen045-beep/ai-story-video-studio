@@ -26,6 +26,24 @@ HISTORICAL_CONCEPT_MAP: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(ancient|antiquity|civilization|empire|dynasty|archaeolog)\b", re.I), "ancient historical civilization archaeological setting"),
 ]
 
+# Scene-specific mystery shots: favor evidence, objects and changing visual beats.
+MYSTERY_SCENE_MAP: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"\b(abandoned house|empty house|old house|forgotten house)\b", re.I),
+     "abandoned old house exterior cinematic fog night"),
+    (re.compile(r"\b(locked|lock|key|door|entrance|keyhole)\b", re.I),
+     "rusty locked door close up keyhole dramatic light"),
+    (re.compile(r"\b(light|glow|lamp|window)\b", re.I),
+     "mysterious glowing window isolated house at night"),
+    (re.compile(r"\b(footprints|footsteps|tracks)\b", re.I),
+     "fresh footprints wet ground cinematic close up"),
+    (re.compile(r"\b(storm|lightning|thunder|midnight)\b", re.I),
+     "stormy night lightning fog abandoned village"),
+    (re.compile(r"\b(shadow|silhouette|figure)\b", re.I),
+     "distant anonymous silhouette in doorway fog"),
+    (re.compile(r"\b(lighthouse|sea|ocean|waves)\b", re.I),
+     "lighthouse beam sweeping stormy ocean night"),
+]
+
 # High-value Spanish / English concept → stock search terms
 CONCEPT_MAP: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"\b(inteligencia artificial|artificial intelligence|\bai\b|chatgpt|gpt)\b", re.I), "technology artificial intelligence"),
@@ -146,6 +164,11 @@ def write_visual_query(scene_text: str, max_words: int = 5) -> str:
 
     text = scene_text.strip()
     header = _first_visual_line(text)
+
+    # Mystery stories get concrete evidence/object/location shots, not generic filler.
+    mystery_hits = [query for pattern, query in MYSTERY_SCENE_MAP if pattern.search(text)]
+    if mystery_hits:
+        return mystery_hits[0]
 
     # Atlantis scenes need different visual searches, not one repeated city query.
     if re.search(r"\batlantis\b", text, re.I):

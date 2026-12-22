@@ -29,14 +29,14 @@ _RULES = (
 )
 
 _PROFILES = {
-    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "-2%", "pitch": "+1Hz"},
-    "fear":    {"emotion": "fear", "delivery": "intense_tense", "rate": "-8%", "pitch": "-3Hz", "volume": "+22%"},
+    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "+0%", "pitch": "+1Hz", "volume": "+6%"},
+    "fear":    {"emotion": "fear", "delivery": "intense_tense", "rate": "-6%", "pitch": "-2Hz", "volume": "+10%"},
     "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-14%", "pitch": "-2Hz"},
     "happy":   {"emotion": "happy", "delivery": "bright_warm", "rate": "+1%", "pitch": "+1Hz"},
     "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+6%", "pitch": "+1Hz"},
     "calm":    {"emotion": "calm", "delivery": "calm_gentle", "rate": "-9%", "pitch": "-1Hz"},
-    "mystery": {"emotion": "mystery", "delivery": "deep_ominous", "rate": "-9%", "pitch": "-3Hz", "volume": "+22%"},
-    "neutral": {"emotion": "neutral", "delivery": "natural_narration", "rate": "-5%", "pitch": "+0Hz"},
+    "mystery": {"emotion": "mystery", "delivery": "deep_ominous", "rate": "-7%", "pitch": "-2Hz", "volume": "+8%"},
+    "neutral": {"emotion": "neutral", "delivery": "natural_narration", "rate": "-3%", "pitch": "+0Hz", "volume": "+4%"},
 }
 
 
