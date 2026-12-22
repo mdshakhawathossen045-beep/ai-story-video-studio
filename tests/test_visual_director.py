@@ -96,3 +96,17 @@ class GeneralSceneDirectorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_alexandria_library_does_not_invent_map_visuals(self):
+        scenes = [{"index": 1, "narration": "The Great Library of Alexandria gathered knowledge from across the world."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
+        self.assertIn("great library of alexandria", prompt)
+        self.assertIn("no map imagery", prompt)
+        self.assertNotIn("ancient map, weathered scroll, carved tablet", prompt)
+
+    def test_faded_history_is_not_mistaken_for_a_map_scene(self):
+        scenes = [{"index": 1, "narration": "The library faded into history, leaving knowledge lost."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
+        self.assertIn("empty wooden scroll shelves", prompt)
+        self.assertIn("not a map, atlas", prompt)

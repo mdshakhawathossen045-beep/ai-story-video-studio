@@ -30,3 +30,15 @@ def test_neutral_scene_has_conservative_slow_default():
     profile = infer_voice_profile("The historian describes the old map.")
     assert profile["emotion"] == "neutral"
     assert profile["rate"] == "-3%"
+
+
+def test_history_wonder_gets_expressive_warm_delivery():
+    profile = infer_voice_profile("A remarkable library gathered knowledge, and scholars travelled thousands of miles.")
+    assert profile["emotion"] == "wonder"
+    assert profile["delivery"] == "warm_surprised"
+
+
+def test_lost_knowledge_gets_sad_reflective_delivery():
+    profile = infer_voice_profile("The library faded into history, and its knowledge was lost.")
+    assert profile["emotion"] == "sad"
+    assert profile["delivery"] == "soft_heavy"

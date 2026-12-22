@@ -41,6 +41,37 @@ def _scene_visual_anchor(text: str) -> str:
     """Choose the most specific physical subject described by this narration beat."""
     value = (text or "").lower()
 
+    # Alexandria library scenes need distinct, narration-matched subjects.
+    if re.search(r"\b(alexandria|great library|library of alexandria)\b", value) and re.search(r"\b(library|knowledge|scrolls?|scholars?)\b", value):
+        if re.search(r"\b(scrolls?|papyrus|manuscripts?)\b", value):
+            return (
+                "PRIMARY SUBJECT: close-up of ancient Egyptian papyrus scrolls stored in "
+                "wooden library shelves inside the Great Library of Alexandria, a scholar's "
+                "hands carefully unrolling a manuscript, warm oil-lamp light, period-accurate "
+                "Hellenistic setting; no maps, modern books or printed paper."
+            )
+        if re.search(r"\b(scholar|travel|travelled|traveled|journey|miles)\b", value):
+            return (
+                "PRIMARY SUBJECT: ancient Greek and Egyptian scholars arriving at the "
+                "harbor district of Alexandria and walking toward the Great Library, "
+                "period-accurate Hellenistic clothing and architecture, lively but believable "
+                "documentary reconstruction; no maps or modern objects."
+            )
+        return (
+            "PRIMARY SUBJECT: the Great Library of Alexandria in its Hellenistic-era "
+            "setting, monumental stone colonnade and scholarly courtyard with papyrus "
+            "scrolls visible through the open library entrance; historically grounded "
+            "architecture, no map imagery or modern books."
+        )
+
+    if re.search(r"\b(faded into history|knowledge was lost|lost knowledge|disappeared|vanished)\b", value):
+        return (
+            "PRIMARY SUBJECT: a quiet, evocative interior of an ancient library after "
+            "its decline, empty wooden scroll shelves, a few scattered papyrus fragments "
+            "and dust illuminated by a narrow shaft of light; visual metaphor for lost "
+            "knowledge, not a map, atlas or unrelated parchment illustration."
+        )
+
     # Mystery scenes must depict the exact clue/action, not repeat a generic house.
     if re.search(r"\b(abandoned|forgotten|old) house\b", value):
         return (
@@ -146,7 +177,7 @@ def _scene_visual_anchor(text: str) -> str:
             "desert and the buried structure, not an empty close-up doorway."
         )
 
-    if re.search(r"\b(secret|forgotten|history|mystery)\b", value):
+    if re.search(r"\b(secret|forgotten|mystery)\b", value):
         return (
             "PRIMARY SUBJECT: a compelling archaeological evidence arrangement of an "
             "ancient map, weathered scroll, carved tablet and recovered objects under "
@@ -307,6 +338,6 @@ def build_scene_image_prompt(
         "background, realistic lighting, atmospheric depth and clear subject focus. "
         "Show the actual subject described; do not replace it with generic scenery. "
         "No text, captions, letters, logos, watermarks, decorative borders, "
-        "unrelated modern skylines, or worship imagery."
+        "unrelated modern skylines, or worship imagery. Do not depict maps, atlases or map-like parchment unless the narration explicitly mentions a map, atlas or mapmaking."
     )
     return re.sub(r"\s+", " ", prompt).strip()[:2048]

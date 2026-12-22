@@ -12,26 +12,26 @@ from typing import Any
 
 _RULES = (
     ("wonder", ("suddenly", "amazing", "wonder", "astonish", "unbelievable",
-                "mysterious light", "discovered", "revealed", "incredible",
+                "mysterious light", "discovered", "revealed", "incredible", "remarkable", "knowledge", "scholars", "thousands of miles", "gathered",
                 "বিস্ময়", "অবিশ্বাস্য", "আবিষ্কার")),
     ("fear", ("fear", "terrified", "danger", "threat", "darkness", "haunted",
               "panic", "আতঙ্ক", "ভয়", "বিপদ")),
     ("sad", ("sad", "grief", "loss", "lonely", "heartbroken", "disappointed",
-             "failed", "হতাশ", "দুঃখ", "হারিয়ে")),
+             "failed", "faded", "lost", "disappeared", "vanished", "হতাশ", "দুঃখ", "হারিয়ে")),
     ("happy", ("happy", "joy", "celebrate", "success", "smile", "wonderful",
                "আনন্দ", "খুশি", "সফলতা")),
     ("urgent", ("run", "quickly", "hurry", "chase", "escape", "explosion",
                 "battle", "storm", "দ্রুত", "তাড়া")),
     ("calm", ("peaceful", "quiet", "gently", "still", "calm", "sleep",
               "নীরব", "শান্ত")),
-    ("mystery", ("mystery", "secret", "ancient", "forgotten", "beneath",
+    ("mystery", ("mystery", "secret", "forgotten", "beneath",
                  "unknown", "lost kingdom", "রহস্য", "প্রাচীন", "গোপন")),
 )
 
 _PROFILES = {
-    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "+0%", "pitch": "+1Hz", "volume": "+6%"},
+    "wonder":  {"emotion": "wonder", "delivery": "warm_surprised", "rate": "-1%", "pitch": "+2Hz", "volume": "+10%"},
     "fear":    {"emotion": "fear", "delivery": "intense_tense", "rate": "-6%", "pitch": "-2Hz", "volume": "+10%"},
-    "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-14%", "pitch": "-2Hz"},
+    "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-12%", "pitch": "-3Hz", "volume": "+5%"},
     "happy":   {"emotion": "happy", "delivery": "bright_warm", "rate": "+1%", "pitch": "+1Hz"},
     "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+6%", "pitch": "+1Hz"},
     "calm":    {"emotion": "calm", "delivery": "calm_gentle", "rate": "-9%", "pitch": "-1Hz"},
