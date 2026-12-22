@@ -210,3 +210,17 @@ downloads/20260827_162537_lighthouse_v3/
 enforces minimum gaps, then absorbs inter-sentence pauses into the preceding
 scene and stretches the final scene to the full narration length. The video is
 assembled so visual length ≥ narration length — narration is never cut.
+
+## DreamVideo web studio (account-based)
+
+The repository includes a first-party FastAPI web app with email/password accounts, private project records, script entry, optional external voice upload, render status, and MP4 downloads. It is separate from the legacy Gradio demo.
+
+Run locally:
+
+```bash
+python -m pip install -r requirements.txt
+# Set a unique, long random value for DREAMVIDEO_SECRET before public deployment.
+uvicorn webapp:app --host 0.0.0.0 --port 7860
+```
+
+Set `DREAMVIDEO_DATA` to a persistent writable directory. For a public HTTPS deployment, set `DREAMVIDEO_SECRET` to a strong random secret and `DREAMVIDEO_HTTPS=1`. The SQLite database and user files are stored under `DREAMVIDEO_DATA`; use persistent storage and backups. Do not deploy with the development fallback secret or ephemeral storage.
