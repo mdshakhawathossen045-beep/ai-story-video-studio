@@ -205,11 +205,36 @@ def speak_scenes(
 
     if user_voiceover:
         src = Path(user_voiceover)
-        if src.exists():
-            raise RuntimeError(
-                "Word-accurate subtitles require generated Edge-TTS word timestamps. "
-                "Uploaded voiceovers without word alignment are not accepted in strict-caption mode."
+        if not src.is_file():
+            raise FileNotFoundError(f"Uploaded voiceover not found: {src}")
+        allowed_audio = {".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg"}
+        if src.suffix.lower() not in allowed_audio:
+            raise ValueError("Upload an MP3, WAV, M4A, AAC, FLAC, or OGG voiceover.")
+        from app.voiceover_alignment import transcribe_and_align
+
+        voice_path = assets / f"user_voiceover{src.suffix.lower()}"
+        shutil.copy2(src, voice_path)
+        narr = transcribe_and_align(voice_path, narration_text, progress_callback)
+        aligned, total = alignment.align_scenes(scenes, narr)
+        _sync(aligned)
+        (assets / f"word_timings{part_tag}.json").write_text(
+            json.dumps(
+                [
+                    {"text": w.text, "start": w.start, "end": w.end}
+                    for w in narr.words
+                ],
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        for scene in scenes:
+            _progress(
+                progress_callback,
+                f"Scene {scene['index']}: {scene['duration_sec']:.1f}s — "
+                f"{scene.get('search_query', '')}",
+                0, 0,
             )
+        return voice_path, float(total)
 
     if narration_text:
         # Long stories are spoken in ~20 parts across a multi-hour run; each
