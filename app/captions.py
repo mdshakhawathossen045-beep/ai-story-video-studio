@@ -142,13 +142,13 @@ CAPTION_STYLES: dict[str, dict[str, Any]] = {
 }
 
 
-# White is the dominant caption color. Whole 1–3 word chunks occasionally
-# switch to a soft accent; the currently spoken word gets a brighter accent.
-LINE_COLOR_PALETTE = [
-    "#FFFFFF", "#FFFFFF", "#FFD84D", "#FFFFFF",
-    "#FF4D4D", "#FFFFFF", "#55D96B", "#FFFFFF",
+# Keep every caption chunk white by default. Highlight only the currently
+# spoken word: yellow is used most often, with occasional vivid red or green.
+# One accent is assigned per chunk, so red and green never flash together.
+HIGHLIGHT_PALETTE = [
+    "#FFD84D", "#FFD84D", "#FFD84D", "#FF4D4D",
+    "#FFD84D", "#FFD84D", "#55D96B", "#FFD84D",
 ]
-HIGHLIGHT_PALETTE = ["#FF4D4D", "#55D96B", "#FFD84D"]
 
 def _preset_style(name: str) -> dict[str, Any]:
     return dict(CAPTION_STYLES.get(name or "Parrot Pop", CAPTION_STYLES["Parrot Pop"]))
@@ -215,10 +215,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for block_index, b in enumerate(blocks):
         words = b["words"]
         text_parts: list[str] = []
-        line_hex = _ass_color_hex(LINE_COLOR_PALETTE[block_index % len(LINE_COLOR_PALETTE)])
+        line_hex = _ass_color_hex("#FFFFFF")
+        # The accent belongs to the caption chunk, not each word. This keeps
+        # a 1–3 word phrase visually consistent and prevents mixed red/green.
+        active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[block_index % len(HIGHLIGHT_PALETTE)])
         for word_index, w in enumerate(words):
             cs = _karaoke_duration_cs(words, word_index)
-            active_hex = _ass_color_hex(HIGHLIGHT_PALETTE[word_index % len(HIGHLIGHT_PALETTE)])
             # Each word starts hidden, then pops up at its own spoken timestamp.
             offset_cs = max(0, int(round((float(w["start"]) - float(b["start"])) * 100)))
             pop = (
