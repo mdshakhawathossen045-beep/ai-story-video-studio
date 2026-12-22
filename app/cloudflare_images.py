@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import os
 import re
+import time
 from io import BytesIO
 from pathlib import Path
 
@@ -34,19 +35,41 @@ def _compact_fallback_prompt(prompt: str) -> str:
     return f"Photorealistic cinematic documentary image showing {subject}. Detailed, realistic lighting."
 
 
+def _post_with_transient_retries(url: str, headers: dict, prompt: str):
+    """Retry temporary Cloudflare overloads/timeouts without changing the scene."""
+    transient_statuses = {408, 425, 429, 500, 502, 503, 504}
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = requests.post(
+                url, headers=headers,
+                json={"prompt": prompt, "steps": 4},
+                timeout=(15, 240),
+            )
+            if response.status_code not in transient_statuses:
+                return response
+            last_error = requests.HTTPError(
+                f"Temporary Cloudflare response HTTP {response.status_code}",
+                response=response,
+            )
+        except (requests.Timeout, requests.ConnectionError) as exc:
+            last_error = exc
+        if attempt < 2:
+            time.sleep(1.5 * (attempt + 1))
+    raise RuntimeError(
+        f"Cloudflare image generation remained unavailable after 3 attempts: {last_error}"
+    ) from last_error
+
+
 def _request_image(url: str, token: str, prompt: str):
-    """Try the full prompt, then one short scene-specific prompt on HTTP 400."""
+    """Generate a scene image, retry transient failures, and simplify rejected prompts."""
     headers = {
         "Authorization": f"Bearer {token}",
         "Content-Type": "application/json",
     }
     clean_prompt = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f]", " ", (prompt or "Cinematic documentary scene"))
     clean_prompt = re.sub(r"\s+", " ", clean_prompt).strip()[:MAX_PROMPT_CHARS]
-    response = requests.post(
-        url, headers=headers,
-        json={"prompt": clean_prompt, "steps": 4},
-        timeout=(15, 180),
-    )
+    response = _post_with_transient_retries(url, headers, clean_prompt)
     try:
         response.raise_for_status()
         return response
@@ -58,11 +81,7 @@ def _request_image(url: str, token: str, prompt: str):
             raise RuntimeError(
                 f"Cloudflare rejected the image prompt (HTTP 400): {response.text[:400]}"
             ) from first_error
-        retry = requests.post(
-            url, headers=headers,
-            json={"prompt": fallback_prompt, "steps": 4},
-            timeout=(15, 180),
-        )
+        retry = _post_with_transient_retries(url, headers, fallback_prompt)
         try:
             retry.raise_for_status()
         except requests.HTTPError as retry_error:
