@@ -32,7 +32,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--name", default=None, help="Run folder prefix")
     p.add_argument("--voice", default=None, help="Voice label, e.g. 'Female 1 (American)'")
     p.add_argument("--style", default="cinematic",
-                   choices=["cinematic", "documentary", "horror", "emotional",
+                   choices=["cinematic", "documentary", "facts", "history", "mystery",
+                            "sleeping-story", "christian", "horror", "emotional",
                             "motivational", "news", "drone", "vlog", "kids", "noir"])
     p.add_argument("--format", dest="fmt", default="16:9", choices=["16:9", "9:16", "1:1"])
     p.add_argument("--width", type=int, default=None)
