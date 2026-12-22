@@ -49,7 +49,7 @@ class CaptionChunkTests(unittest.TestCase):
         ass = build_ass([{"word_timings": words}], width=1080, height=1920,
                         title="They found Atlantis?")
         self.assertIn("Style: Hook", ass)
-        self.assertIn("Dialogue: 1,0:00:00.00,0:00:00.20,Hook", ass)
+        self.assertIn("Dialogue: 1,0:00:00.00,0:00:01.40,Hook", ass)
         self.assertIn("THEY FOUND ATLANTIS?", ass)
 
     def test_hook_title_uses_opening_narration_not_scene_heading(self):
