@@ -252,7 +252,7 @@ def assemble_auto(
     narration = Path(narration) if narration else None
     narration_dur = _probe_duration(ffmpeg, narration) if narration and narration.exists() else 0.0
     if narration_dur > 0:
-        want = narration_dur + 0.2
+        want = narration_dur + 1.4  # leave room for the final caption hold
         got = sum(d for _, d, _, _ in usable)
         if want > got:
             path, dur, seed, generated_still = usable[-1]

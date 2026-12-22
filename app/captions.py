@@ -28,7 +28,7 @@ def make_hook_title(script: str, max_words: int = 7) -> str:
     sentences = re.split(r"(?<=[.!?…])\s+", text)
     opening = next((s.strip() for s in sentences if s.strip()), "")
     words = opening.split()
-    max_words = min(int(max_words), 4)
+    max_words = min(int(max_words), 5)
     if len(words) > max_words:
         opening = " ".join(words[:max_words]).rstrip(" ,;:") + "…"
     return opening.upper()
@@ -83,6 +83,10 @@ def caption_blocks(scenes: list[dict], width: int = 1920, height: int = 1080) ->
             if not words:
                 continue
             blocks.append({"start": words[0]["start"], "end": words[-1]["end"], "words": words})
+    # Keep the final spoken phrase visible briefly so the closing question is
+    # readable instead of disappearing on the exact final syllable.
+    if blocks:
+        blocks[-1]["end"] = float(blocks[-1]["end"]) + 1.2
     return blocks
 
 
@@ -184,7 +188,7 @@ def build_ass(
     shadow_w = _clamp(st.get("shadow_w", 0), 0, 8)
     use_font = str(st.get("font") or font)
 
-    hook_fontsize = _clamp(round(height * 0.023), 28, 48)
+    hook_fontsize = _clamp(round(height * 0.034), 38, 76)
     hook_style = (
         f"Style: Hook,DejaVu Sans,{hook_fontsize},&H00FFFFFF,&H006DE6FF,"
         f"&H00000000,&H30101018,-1,0,0,0,100,100,0,0,3,2,1,8,40,40,"
