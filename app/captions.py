@@ -83,6 +83,10 @@ def caption_blocks(scenes: list[dict], width: int = 1920, height: int = 1080) ->
             if not words:
                 continue
             blocks.append({"start": words[0]["start"], "end": words[-1]["end"], "words": words})
+    # Keep the final spoken phrase visible briefly so the closing question is
+    # readable instead of disappearing on the exact final syllable.
+    if blocks:
+        blocks[-1]["end"] = float(blocks[-1]["end"]) + 1.2
     return blocks
 
 
