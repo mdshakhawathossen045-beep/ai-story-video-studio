@@ -296,7 +296,7 @@ def build_scene_image_prompt(
     visual_anchor = _scene_visual_anchor(current)
     prompt = (
         "Create ONE premium photorealistic live-action documentary camera frame, not a collage, "
-        "not CGI and not an illustration. "
+        "not CGI and not an illustration; avoid CGI. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
         f"Era and setting: {era}. {era_instruction} {exclusions} "
         f"{visual_anchor} "
