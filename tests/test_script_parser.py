@@ -158,9 +158,6 @@ Output: 9:16 MP4."""
         scenes = parse_script(story)
         self.assertEqual(" ".join(s["narration"] for s in scenes), story)
 
-if __name__ == "__main__":
-    unittest.main()
-
 
     def test_labeled_narration_section_excludes_visual_and_production_directions(self):
         prompt = (
@@ -202,3 +199,7 @@ Use a calm voice."""
             " ".join(scene["narration"] for scene in scenes),
             "A forgotten city lay beneath the sand. Who built it?",
         )
+
+
+if __name__ == "__main__":
+    unittest.main()
