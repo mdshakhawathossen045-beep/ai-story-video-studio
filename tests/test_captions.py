@@ -69,18 +69,27 @@ class CaptionChunkTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "still image rejected"):
                 _prepare_part("ffmpeg", Path(tmp) / "photo.jpg", Path(tmp) / "out.mp4", 1, 1920, 1080, 0)
 
-    def test_parrot_pop_uses_white_base_and_three_soft_accent_colors(self):
+    def test_parrot_pop_uses_white_base_and_rare_single_vivid_highlights(self):
         words = [
-            {"text": "Lost", "start": 0.0, "end": 0.3},
-            {"text": "inside", "start": 0.3, "end": 0.6},
+            {"text": "Lost.", "start": 0.0, "end": 0.3},
+            {"text": "inside.", "start": 0.5, "end": 0.8},
+            {"text": "darkness.", "start": 1.0, "end": 1.3},
+            {"text": "waiting.", "start": 1.5, "end": 1.8},
+            {"text": "outside.", "start": 2.0, "end": 2.3},
+            {"text": "silently.", "start": 2.5, "end": 2.8},
+            {"text": "tonight.", "start": 3.0, "end": 3.3},
         ]
         ass = build_ass([{"word_timings": words}], width=1920, height=1080,
                         style="Parrot Pop")
         self.assertIn("Style: Cap,DejaVu Sans,121", ass)
         self.assertIn("&H00FFFFFF", ass)
-        self.assertIn("&H007777FF", ass)
-        self.assertIn("&H00A1E6A8", ass)
-        self.assertIn("&H006DE6FF", ass)
+        self.assertIn("&H004D4DFF", ass)
+        self.assertIn("&H006BD955", ass)
+        self.assertIn("&H004DD8FF", ass)
+        # Each caption chunk gets only one highlight accent; red and green
+        # must never appear together in the same caption event.
+        for event in (line for line in ass.splitlines() if line.startswith("Dialogue: 0,")):
+            self.assertFalse("&H004D4DFF" in event and "&H006BD955" in event)
 
     def test_words_pop_in_sequentially_from_their_own_spoken_start(self):
         words = [
@@ -90,8 +99,8 @@ class CaptionChunkTests(unittest.TestCase):
         ]
         ass = build_ass([{"word_timings": words}], width=1080, height=1920)
         self.assertIn(r"\alpha&HFF&", ass)
-        self.assertIn(r"\t(30,95,\alpha&H00&", ass)
-        self.assertIn(r"\t(50,115,\alpha&H00&", ass)
+        self.assertIn(r"\t(30,100,\alpha&H00&", ass)
+        self.assertIn(r"\t(50,120,\alpha&H00&", ass)
 
     def test_default_ass_style_is_bold_parrot_pop(self):
         words = [{"text": "Hello", "start": 0.0, "end": 0.3}]
@@ -99,9 +108,9 @@ class CaptionChunkTests(unittest.TestCase):
         self.assertIn("Style: Cap,DejaVu Sans", ass)
         # Cinematic preset has bold enabled and a quick fade/scale pop.
         self.assertIn(",-1,0,0,0,100,100", ass)
-        self.assertIn(r"\fad(0,0)", ass)
-        self.assertIn(r"\fscx68\fscy68", ass)
-        self.assertIn(r"\t(0,65", ass)
+        self.assertIn(r"\fad(35,110)", ass)
+        self.assertIn(r"\fscx72\fscy72", ass)
+        self.assertIn(r"\t(0,70", ass)
 
 
 class ScriptSyncedCtaTests(unittest.TestCase):
