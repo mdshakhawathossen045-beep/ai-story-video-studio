@@ -76,7 +76,7 @@ def extract_story_script(text: str) -> str:
     body = raw[story_match.end():]
     stop_match = re.search(
         rf"(?i)\s+(?:#{1,6}\s*)?(?:\*\*)?(?:\d+[.)]\s*)?"
-        rf"(?:{_PROMPT_STOP_NAMES})(?:\s+[—–:-][^*]*)?(?:\*\*)?(?=\s|$)",
+        rf"(?:{_PROMPT_STOP_NAMES})(?:\s*[:—–-][^*]*)?(?:\*\*)?(?=\s|$)",
         body,
     )
     if stop_match:
