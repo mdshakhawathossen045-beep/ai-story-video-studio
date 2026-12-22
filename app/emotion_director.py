@@ -12,19 +12,19 @@ from typing import Any
 
 _RULES = (
     ("wonder", ("suddenly", "amazing", "wonder", "astonish", "unbelievable",
-                "mysterious light", "discovered", "revealed", "incredible",
+                "mysterious light", "discovered", "revealed", "incredible", "remarkable", "knowledge", "scholars", "thousands of miles", "gathered",
                 "বিস্ময়", "অবিশ্বাস্য", "আবিষ্কার")),
     ("fear", ("fear", "terrified", "danger", "threat", "darkness", "haunted",
               "panic", "আতঙ্ক", "ভয়", "বিপদ")),
     ("sad", ("sad", "grief", "loss", "lonely", "heartbroken", "disappointed",
-             "failed", "হতাশ", "দুঃখ", "হারিয়ে")),
+             "failed", "faded", "lost", "disappeared", "vanished", "হতাশ", "দুঃখ", "হারিয়ে")),
     ("happy", ("happy", "joy", "celebrate", "success", "smile", "wonderful",
                "আনন্দ", "খুশি", "সফলতা")),
     ("urgent", ("run", "quickly", "hurry", "chase", "escape", "explosion",
                 "battle", "storm", "দ্রুত", "তাড়া")),
     ("calm", ("peaceful", "quiet", "gently", "still", "calm", "sleep",
               "নীরব", "শান্ত")),
-    ("mystery", ("mystery", "secret", "ancient", "forgotten", "beneath",
+    ("mystery", ("mystery", "secret", "forgotten", "beneath",
                  "unknown", "lost kingdom", "রহস্য", "প্রাচীন", "গোপন")),
 )
 
