@@ -69,10 +69,15 @@ class CaptionChunkTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "still image rejected"):
                 _prepare_part("ffmpeg", Path(tmp) / "photo.jpg", Path(tmp) / "out.mp4", 1, 1920, 1080, 0)
 
-    def test_parrot_pop_uses_white_base_and_vivid_red_green_yellow(self):
+    def test_parrot_pop_uses_white_base_and_rare_single_vivid_highlights(self):
         words = [
-            {"text": "Lost", "start": 0.0, "end": 0.3},
-            {"text": "inside", "start": 0.3, "end": 0.6},
+            {"text": "Lost.", "start": 0.0, "end": 0.3},
+            {"text": "inside.", "start": 0.5, "end": 0.8},
+            {"text": "darkness.", "start": 1.0, "end": 1.3},
+            {"text": "waiting.", "start": 1.5, "end": 1.8},
+            {"text": "outside.", "start": 2.0, "end": 2.3},
+            {"text": "silently.", "start": 2.5, "end": 2.8},
+            {"text": "tonight.", "start": 3.0, "end": 3.3},
         ]
         ass = build_ass([{"word_timings": words}], width=1920, height=1080,
                         style="Parrot Pop")
@@ -81,6 +86,10 @@ class CaptionChunkTests(unittest.TestCase):
         self.assertIn("&H004D4DFF", ass)
         self.assertIn("&H006BD955", ass)
         self.assertIn("&H004DD8FF", ass)
+        # Each caption chunk gets only one highlight accent; red and green
+        # must never appear together in the same caption event.
+        for event in (line for line in ass.splitlines() if line.startswith("Dialogue: 0,")):
+            self.assertFalse("&H004D4DFF" in event and "&H006BD955" in event)
 
     def test_words_pop_in_sequentially_from_their_own_spoken_start(self):
         words = [
