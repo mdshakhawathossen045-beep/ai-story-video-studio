@@ -558,7 +558,7 @@ def fetch_and_download(
     used_ids: set[str] = set()  # ids handed to providers this run for dedup
     run_picked: set[str] = set()  # clips ALREADY given to a scene this run
     usage: dict[str, int] = {}  # how many scenes used each clip this run
-    MAX_REPEAT = 2  # hard cap: never use one clip more than this in a project
+    MAX_REPEAT = 1  # use a distinct clip for every scene; avoid repetitive visuals
     picked_count = 0  # rotation index (spreads variety across hot queries)
     generated_ai_images = 0  # hard cap for Cloudflare image generation per render
     # Real moving footage only. Image-generation fallbacks are intentionally disabled.
