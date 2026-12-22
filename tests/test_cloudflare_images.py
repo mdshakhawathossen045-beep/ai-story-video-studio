@@ -52,12 +52,12 @@ def test_http_400_retries_once_with_compact_scene_prompt(monkeypatch):
     assert len(calls[1]) < len(calls[0])
 
 
-def test_non_400_http_error_is_not_retried(monkeypatch):
+def test_non_transient_http_error_is_not_retried(monkeypatch):
     calls = []
 
     def fake_post(url, headers, json, timeout):
         calls.append(json["prompt"])
-        return FakeResponse(503, "service unavailable")
+        return FakeResponse(403, "forbidden")
 
     monkeypatch.setattr(cloudflare_images.requests, "post", fake_post)
     import pytest
@@ -67,3 +67,42 @@ def test_non_400_http_error_is_not_retried(monkeypatch):
             "https://example.test/ai", "test-token", "A documentary scene"
         )
     assert len(calls) == 1
+
+
+
+def test_http_408_retries_transient_cloudflare_timeout(monkeypatch):
+    calls = []
+    responses = [
+        FakeResponse(408, "request timeout"),
+        FakeResponse(200, headers={"Content-Type": "image/png"}),
+    ]
+
+    def fake_post(url, headers, json, timeout):
+        calls.append(json["prompt"])
+        return responses.pop(0)
+
+    monkeypatch.setattr(cloudflare_images.requests, "post", fake_post)
+    monkeypatch.setattr(cloudflare_images.time, "sleep", lambda seconds: None)
+    result = cloudflare_images._request_image(
+        "https://example.test/ai", "test-token", "A distinct documentary scene"
+    )
+    assert result.status_code == 200
+    assert len(calls) == 2
+
+
+def test_transient_cloudflare_failure_is_bounded_to_three_attempts(monkeypatch):
+    calls = []
+
+    def fake_post(url, headers, json, timeout):
+        calls.append(json["prompt"])
+        return FakeResponse(503, "service unavailable")
+
+    monkeypatch.setattr(cloudflare_images.requests, "post", fake_post)
+    monkeypatch.setattr(cloudflare_images.time, "sleep", lambda seconds: None)
+    import pytest
+
+    with pytest.raises(RuntimeError, match="after 3 attempts"):
+        cloudflare_images._request_image(
+            "https://example.test/ai", "test-token", "A documentary scene"
+        )
+    assert len(calls) == 3
