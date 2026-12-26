@@ -273,3 +273,20 @@ object-storage adapter. No automatic migration of an existing SQLite database
 is performed, so do not point a live site at a new database until its records
 have been safely migrated and verified. Free database quotas and availability
 can change; do not enable paid billing.
+
+
+### Optional private video object storage
+
+The default storage backend remains local. To persist finished MP4s in a private
+S3-compatible bucket (for example, Cloudflare R2), set
+`DREAMVIDEO_STORAGE_BACKEND=s3` and provide `S3_ENDPOINT_URL`, `S3_BUCKET`,
+`S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY`. R2 uses an account-specific
+endpoint and S3-compatible credentials. Keep the bucket private: the app streams
+downloads only after checking the signed-in user's ownership of the project.
+
+This stores the final MP4, not every temporary render asset. The uploaded
+voiceover and working render directory still use `DREAMVIDEO_DATA` while a job
+runs. If object upload fails, the project is not marked completed. The local
+backend remains the default until the storage provider is configured and tested.
+Do not add a payment method or enable paid billing to activate storage; confirm
+the selected account's free-tier setup first. Free allowances can change.
