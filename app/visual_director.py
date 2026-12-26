@@ -354,6 +354,8 @@ def build_scene_image_prompt(
     visual_anchor = _scene_visual_anchor(current)
     opening_hook = _opening_hook_direction(scene, current, visual_anchor)
     prompt = (
+        "Professional real-world documentary camera image. Avoid close-up faces, portrait framing, crowds. "
+        "No worship imagery. "
         "Create ONE premium photorealistic live-action documentary camera frame, not a collage, "
         "not CGI and not an illustration; avoid CGI. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
