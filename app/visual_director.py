@@ -81,12 +81,12 @@ def _scene_visual_anchor(text: str) -> str:
             "Wide cinematic establishing composition with strong visual depth; no snow unless "
             "the narration explicitly mentions snow."
         )
-    if re.search(r"\b(window|glow|light|midnight)\b", value):
+    if re.search(r"\b(window|glow)\b", value) and re.search(r"\b(house|window|curtain|glass)\b", value):
         return (
-            "PRIMARY SUBJECT: a tight cinematic view of one old house window glowing warmly "
-            "against a deep blue-black night, rain beads on aged glass, subtle curtain movement "
-            "and surrounding darkness. The lit window is the unmistakable focal point; do not "
-            "show a generic house-wide establishing shot."
+            "PRIMARY SUBJECT: a tight cinematic view of the specific house window described "
+            "in the narration, with the narrated light or movement clearly visible. Use aged "
+            "glass and restrained atmosphere only when supported by the script; do not invent "
+            "rain, a glowing window or curtain movement."
         )
     if re.search(r"\b(locked|lock|keyhole|door|doors)\b", value):
         return (
@@ -177,12 +177,6 @@ def _scene_visual_anchor(text: str) -> str:
             "desert and the buried structure, not an empty close-up doorway."
         )
 
-    if re.search(r"\b(secret|forgotten|mystery)\b", value):
-        return (
-            "PRIMARY SUBJECT: a compelling archaeological evidence arrangement of an "
-            "ancient map, weathered scroll, carved tablet and recovered objects under "
-            "focused expedition lighting; make the evidence the clear focal point."
-        )
     return ""
 
 def _joined(value: Any) -> str:
