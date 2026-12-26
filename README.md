@@ -235,3 +235,24 @@ If they are missing, the studio explains what is needed instead of starting a
 job that is guaranteed to fail. Use the provider only within its available free
 allocation and do not enable paid billing; free quotas and terms can change.
 The web app does not silently switch to stock footage.
+
+
+## Public deployment data-safety guard
+
+The account-based web studio uses SQLite and stores uploaded voiceovers and rendered
+MP4 files under `DREAMVIDEO_DATA`. Do not deploy it to an ephemeral filesystem:
+restarts, redeploys, or scale-to-zero events can erase both the database and files.
+
+Before enabling public deployment, set all of the following only after confirming
+the hosting provider actually preserves the configured directory across restarts
+and redeploys:
+
+- `DREAMVIDEO_PUBLIC_DEPLOYMENT=1`
+- `DREAMVIDEO_SECRET` to a unique random secret of at least 32 characters
+- `DREAMVIDEO_DATA` to the durable data directory
+- `DREAMVIDEO_STORAGE_PERSISTENT=1` as an explicit operator confirmation
+
+When public-deployment mode is enabled, the app refuses to start if these checks
+are missing. This is a configuration guard, not proof that a host's storage is
+durable. Render Free web services have ephemeral filesystems and must not be
+marked persistent. No automatic deletion or paid billing is enabled by this guard.
