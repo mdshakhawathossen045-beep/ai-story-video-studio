@@ -108,6 +108,19 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         self.assertIn("do not add events, danger, people", prompt)
         self.assertIn("no map imagery", prompt)
 
+    def test_generic_mystery_does_not_invent_archaeological_props(self):
+        scenes = [{"index": 1, "narration": "Nobody knew why the old signal stopped working."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "mystery").lower()
+        self.assertNotIn("ancient map, weathered scroll, carved tablet", prompt)
+        self.assertNotIn("old house window", prompt)
+        self.assertIn("exact scene to depict", prompt)
+
+    def test_light_alone_does_not_turn_into_a_house_window(self):
+        scenes = [{"index": 1, "narration": "A sudden light appeared across the distant mountain ridge."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "documentary").lower()
+        self.assertNotIn("old house window", prompt)
+        self.assertIn("distant mountain ridge", prompt)
+
     def test_scene_prompt_is_bounded(self):
         scenes = [{"index": 1, "narration": "A long story " * 400}]
         prompt = build_scene_image_prompt(scenes[0], scenes)
