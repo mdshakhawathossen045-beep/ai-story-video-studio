@@ -109,6 +109,7 @@ def _prepare_part(
     seed: int,
     allow_generated_still: bool = False,
     fade_in: bool = True,
+    fade_out: bool = True,
 ) -> None:
     """Render one scene to an exact-duration, cropped, silent part file."""
     duration = max(0.5, float(duration))
@@ -122,7 +123,10 @@ def _prepare_part(
     transition = min(0.40, max(0.20, duration * 0.08))
     fade_out_start = max(0.0, duration - transition)
     fade_in_filter = f"fade=t=in:st=0:d={transition:.3f}," if fade_in else ""
-    fade_out_filter = f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+    fade_out_filter = (
+        f"fade=t=out:st={fade_out_start:.3f}:d={transition:.3f},"
+        if fade_out else ""
+    )
     if is_image:
         # Alternate cinematic camera movement so consecutive AI scenes do not
         # all feel like the same still-image push: odd scenes push in, even scenes
@@ -175,6 +179,66 @@ def _prepare_part(
         "-movflags", "+faststart", str(dest),
     ]
     _run(cmd, label=f"clip {src.name}")
+
+
+def _join_with_transitions(
+    ffmpeg: str,
+    parts: list[Path],
+    durations: list[float],
+    out: Path,
+) -> None:
+    """Join scene clips with short cross-dissolves and preserve total runtime."""
+    if not parts or len(parts) != len(durations):
+        raise ValueError("Scene parts and durations must be non-empty and match.")
+
+    scene_durations = [max(0.5, float(value)) for value in durations]
+    total = sum(scene_durations)
+    if len(parts) == 1:
+        fade = min(0.30, scene_durations[0] / 2)
+        graph = (
+            f"[0:v]settb=AVTB,setpts=PTS-STARTPTS,"
+            f"fade=t=out:st={max(0.0, total - fade):.3f}:d={fade:.3f},"
+            "format=yuv420p[vout]"
+        )
+        inputs = ["-i", str(parts[0])]
+    else:
+        transition = min(0.28, max(0.12, min(scene_durations) * 0.12))
+        inputs: list[str] = []
+        filters: list[str] = []
+        for index, part in enumerate(parts):
+            inputs.extend(["-i", str(part)])
+            filters.append(
+                f"[{index}:v]settb=AVTB,setpts=PTS-STARTPTS,fps=30,"
+                f"format=yuv420p[v{index}]"
+            )
+        previous = "[v0]"
+        for index in range(1, len(parts)):
+            offset = sum(scene_durations[:index]) - transition * index
+            label = f"[x{index}]"
+            filters.append(
+                f"{previous}[v{index}]xfade=transition=fade:"
+                f"duration={transition:.3f}:offset={max(0.0, offset):.3f}{label}"
+            )
+            previous = label
+        overlap = transition * (len(parts) - 1)
+        fade = min(0.30, scene_durations[-1] / 2)
+        filters.append(
+            f"{previous}tpad=stop_mode=clone:stop_duration={overlap:.3f},"
+            f"trim=duration={total:.3f},setpts=PTS-STARTPTS,"
+            f"fade=t=out:st={max(0.0, total - fade):.3f}:d={fade:.3f},"
+            "format=yuv420p[vout]"
+        )
+        graph = ";".join(filters)
+
+    _run(
+        [
+            ffmpeg, "-y", "-hide_banner", "-loglevel", "error",
+            *inputs, "-filter_complex", graph, "-map", "[vout]",
+            "-an", "-r", "30", "-c:v", "libx264", "-preset", "veryfast",
+            "-crf", "20", "-movflags", "+faststart", str(out),
+        ],
+        label="cinematic scene cross-dissolves",
+    )
 
 
 def _burn_captions(
@@ -269,22 +333,15 @@ def assemble_auto(
             _prepare_part(
                 ffmpeg, src, part, dur, width, height, seed,
                 allow_generated_still=generated_still,
-                fade_in=True,
+                fade_in=False,
+                fade_out=False,
             )
             parts.append(part)
 
-        list_file = tmp_path / "concat.txt"
-        list_file.write_text(
-            "\n".join(f"file '{p.as_posix()}'" for p in parts), encoding="utf-8"
-        )
         silent_video = tmp_path / "video_silent.mp4"
-        progress("Joining scenes with cinematic fade transitions...", len(usable), total_steps)
-        _run(
-            [
-                ffmpeg, "-y", "-f", "concat", "-safe", "0",
-                "-i", str(list_file), "-c", "copy", str(silent_video),
-            ],
-            label="concat",
+        progress("Joining scenes with cinematic cross-dissolves...", len(usable), total_steps)
+        _join_with_transitions(
+            ffmpeg, parts, [duration for _, duration, _, _ in usable], silent_video
         )
 
         video_for_mux = silent_video
