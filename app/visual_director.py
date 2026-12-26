@@ -315,11 +315,11 @@ def build_scene_image_prompt(
 
     shot_index = int(scene.get("index") or 1) % 6
     shot_variants = [
-        "macro close-up of the most important physical clue or object, tactile real-world detail and shallow depth of field",
+        "close framing only when the narration names a physical clue or object; otherwise keep the actual narrated subject fully readable, with tactile real-world detail",
         "wide establishing shot with a strong sense of real location, scale and atmosphere",
         "distant rear-view or over-the-shoulder investigative viewpoint, with no visible face",
         "documentary mid-action frame capturing the exact narrated event with natural, believable movement",
-        "top-down evidence composition revealing artifacts, maps, documents or environmental clues",
+        "top-down composition using only the exact objects or evidence explicitly named in the narration; never add maps, documents, scrolls, artifacts or tools unless the script mentions them",
         "low-angle location shot with a strong foreground subject and layered natural background",
     ]
     varied_shot = shot_variants[shot_index]
