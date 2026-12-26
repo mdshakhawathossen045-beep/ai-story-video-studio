@@ -135,7 +135,7 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         self.assertNotIn("revealing artifacts, maps, documents", prompt)
 
     def test_macro_shot_does_not_assume_every_scene_has_a_clue(self):
-        scenes = [{"index": 1, "narration": "A quiet fishing village wakes at sunrise."}]
+        scenes = [{"index": 6, "narration": "A quiet fishing village wakes at sunrise."}]
         prompt = build_scene_image_prompt(scenes[0], scenes, "documentary").lower()
         self.assertIn("only when the narration names a physical clue or object", prompt)
 
