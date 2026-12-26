@@ -256,3 +256,20 @@ When public-deployment mode is enabled, the app refuses to start if these checks
 are missing. This is a configuration guard, not proof that a host's storage is
 durable. Render Free web services have ephemeral filesystems and must not be
 marked persistent. No automatic deletion or paid billing is enabled by this guard.
+
+
+### Optional hosted PostgreSQL database
+
+By default, the web studio uses local SQLite. To use a hosted PostgreSQL database
+such as a free Neon project, install the requirements and set `DATABASE_URL`
+to the provider's PostgreSQL connection string (keep it private and use the
+provider's SSL-enabled URL). Leave it blank for local SQLite.
+
+This switches the account, session and project *metadata* database only.
+Uploaded voiceovers and rendered MP4 files still live under `DREAMVIDEO_DATA`;
+a PostgreSQL connection does not make those files durable. Public deployment
+still requires a host with persistent file storage or a separately configured
+object-storage adapter. No automatic migration of an existing SQLite database
+is performed, so do not point a live site at a new database until its records
+have been safely migrated and verified. Free database quotas and availability
+can change; do not enable paid billing.
