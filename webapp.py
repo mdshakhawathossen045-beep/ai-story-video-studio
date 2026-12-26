@@ -21,6 +21,8 @@ from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.deployment_safety import validate_public_deployment_config
+
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.getenv("DREAMVIDEO_DATA", ROOT / "user_data")).resolve()
 DATA.mkdir(parents=True, exist_ok=True)
@@ -61,6 +63,12 @@ def init_db():
         );
         """)
 init_db()
+
+
+@app.on_event("startup")
+def validate_deployment_safety():
+    # Public deployments must explicitly attest that the data directory is durable.
+    validate_public_deployment_config()
 
 
 def page(title: str, body: str, user: Optional[dict] = None) -> HTMLResponse:
