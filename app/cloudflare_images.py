@@ -24,8 +24,18 @@ def is_configured() -> bool:
 
 def _compact_fallback_prompt(prompt: str) -> str:
     """Keep the scene's main subject but remove long/complex prompt instructions."""
-    match = re.search(r"PRIMARY SUBJECT:\s*(.*?)(?:[.;]|$)", prompt or "", re.I | re.S)
+    source = prompt or ""
+    match = re.search(r"PRIMARY SUBJECT:\\s*(.*?)(?:[.;]|$)", source, re.I | re.S)
     subject = match.group(1) if match else ""
+    if not subject:
+        # General-purpose prompts may lack a hand-written subject anchor.
+        # Extract the narration-specific scene instead of generic prompt rules.
+        scene_match = re.search(
+            r"Exact scene to depict:\\s*(.*?)(?:\\.\\s*Whole-story context|\\s*Whole-story context|$)",
+            source,
+            re.I | re.S,
+        )
+        subject = scene_match.group(1) if scene_match else ""
     subject = re.sub(r"\s+", " ", subject).strip(" ,;:.")
     if not subject:
         subject = re.sub(r"\s+", " ", prompt or "").strip()
