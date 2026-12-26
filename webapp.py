@@ -10,6 +10,7 @@ import hmac
 import html
 import os
 import secrets
+import shutil
 import sqlite3
 import threading
 import time
@@ -34,6 +35,10 @@ LOCK = threading.Lock()
 STYLES = ["documentary", "facts", "history", "mystery", "sleeping-story", "cinematic", "horror", "emotional"]
 FORMATS = ["16:9", "9:16"]
 MAX_AUDIO = 50 * 1024 * 1024
+PROJECT_RETENTION_SECONDS = 48 * 60 * 60
+CLEANUP_INTERVAL_SECONDS = 60 * 60
+CLEANUP_LOCK = threading.Lock()
+_last_cleanup_at = 0.0
 
 
 def db():
@@ -61,6 +66,52 @@ def init_db():
         );
         """)
 init_db()
+
+
+def cleanup_expired_projects(now: Optional[int] = None) -> int:
+    """Delete completed/failed project history and files after 48 hours.
+
+    User accounts are deliberately retained. Active queued/rendering jobs are
+    never selected. Files are removed only from the expected per-project folder.
+    """
+    global _last_cleanup_at
+    current = int(time.time() if now is None else now)
+    cutoff = current - PROJECT_RETENTION_SECONDS
+    with CLEANUP_LOCK:
+        with db() as con:
+            expired = con.execute(
+                "SELECT id,user_id FROM projects WHERE created_at < ? AND status IN ('completed','failed')",
+                (cutoff,),
+            ).fetchall()
+            for row in expired:
+                user_dir = (DATA / "users" / row["user_id"]).resolve()
+                project_dir = DATA / "users" / row["user_id"] / row["id"]
+                try:
+                    resolved = project_dir.resolve()
+                    if resolved.parent == user_dir and resolved.exists():
+                        if resolved.is_dir():
+                            shutil.rmtree(resolved)
+                        else:
+                            resolved.unlink()
+                except (OSError, RuntimeError):
+                    # Keep the history row if its files could not be safely removed.
+                    continue
+                con.execute("DELETE FROM projects WHERE id=? AND user_id=?", (row["id"], row["user_id"]))
+        _last_cleanup_at = time.monotonic()
+        return len(expired)
+
+
+@app.on_event("startup")
+def cleanup_on_startup():
+    cleanup_expired_projects()
+
+
+@app.middleware("http")
+async def periodic_project_cleanup(request: Request, call_next):
+    global _last_cleanup_at
+    if time.monotonic() - _last_cleanup_at >= CLEANUP_INTERVAL_SECONDS:
+        cleanup_expired_projects()
+    return await call_next(request)
 
 
 def page(title: str, body: str, user: Optional[dict] = None) -> HTMLResponse:
@@ -220,7 +271,7 @@ def studio(request: Request):
     <label>Format</label><select name="video_format"><option>16:9</option><option>9:16</option></select></div></div>
     <div class="checks"><label><input type="checkbox" name="captions" checked> Captions</label><label><input type="checkbox" name="music" checked> Background music</label></div>
     <button class="btn" type="submit">Generate video</button></form>
-    <section class="panel"><div class="row"><h2>My videos</h2><span class="pill">{len(projects)} projects</span></div>{list_html}</section>"""
+    <section class="panel"><div class="row"><h2>My videos</h2><span class="pill">{len(projects)} projects</span></div><p class="hint">Video files and project history are automatically deleted after 48 hours. Your account is kept.</p>{list_html}</section>"""
     return page("Studio", body, user)
 
 
