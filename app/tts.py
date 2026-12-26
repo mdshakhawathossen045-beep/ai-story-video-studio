@@ -230,6 +230,17 @@ def synthesize(
 
 
 
+
+def scene_pause_duration(profile: dict | None) -> float:
+    """Choose a brief, emotion-aware breath between separately narrated scenes."""
+    emotion = str((profile or {}).get("emotion") or "neutral").lower()
+    if emotion in {"mystery", "fear", "wonder", "suspense"}:
+        return 0.30
+    if emotion in {"sad", "calm", "sleep", "reflective"}:
+        return 0.24
+    return 0.16
+
+
 def synthesize_scenes(
     scenes: list[dict],
     out_path: str | Path,
@@ -302,6 +313,20 @@ def synthesize_scenes(
             )
             offset += part_duration
             wav_parts.append(part_wav)
+
+            # Preserve a short breath between scene reads without shifting any
+            # word timestamps: the next scene's offset includes this silence.
+            if index < len(spoken):
+                pause = scene_pause_duration(profile)
+                pause_wav = tmpdir / f"pause_{index:04d}.wav"
+                frames = int(round(44100 * pause))
+                with wave.open(str(pause_wav), "wb") as wf:
+                    wf.setnchannels(2)
+                    wf.setsampwidth(2)
+                    wf.setframerate(44100)
+                    wf.writeframes(bytes(frames * 4))
+                wav_parts.append(pause_wav)
+                offset += pause
 
         concat_list = tmpdir / "concat.txt"
         # FFmpeg resolves concat entries relative to concat.txt. Use absolute
