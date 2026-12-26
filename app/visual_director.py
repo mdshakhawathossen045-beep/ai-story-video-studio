@@ -239,6 +239,33 @@ def _genre_direction(style: str, story: str) -> str:
     return "CINEMATIC STORY STYLE: vivid, story-specific compositions with strong visual progression and consistent visual identity."
 
 
+def _opening_hook_direction(scene: dict[str, Any], current: str, visual_anchor: str) -> str:
+    """Make the first frame a truthful visual hook without inventing story events."""
+    index = int(scene.get("index") or 1)
+    if index != 1:
+        return ""
+    text = (current or "").lower()
+    if re.search(r"\b(discovered|uncovered|found|revealed|opened|entered|emerged)\b", text):
+        focus = "the exact discovery or reveal named in the narration"
+    elif re.search(r"\b(tomb|treasure|artifact|sarcophagus|inscription|scroll|manuscript|key|letter|photograph)\b", text):
+        focus = "the specific object or evidence named in the narration"
+    elif re.search(r"\b(city|harbor|port|palace|castle|temple|library|mountain|ocean|desert|village)\b", text):
+        focus = "the specific place named in the narration"
+    else:
+        focus = "the most visually distinctive real subject explicitly supported by the narration"
+    return (
+        "OPENING HOOK — FIRST FRAME: this is the opening image and must stop the scroll "
+        "immediately. Build one unforgettable, premium cinematic reveal around " + focus + ". "
+        "Use a bold readable silhouette, striking but believable light, rich foreground-to-background "
+        "depth, and a clear focal subject visible at phone-screen size. Compose with immediate "
+        "visual impact and a question-provoking sense of scale or detail, while remaining historically "
+        "and factually grounded. Do not use a generic landscape, empty room, generic establishing "
+        "shot, title card, collage, or unrelated spectacle. Do not add events, danger, people, "
+        "symbols or objects absent from the script. The image must make the viewer want to know "
+        "what happens next. "
+    )
+
+
 def build_scene_image_prompt(
     scene: dict[str, Any],
     scenes: list[dict[str, Any]],
@@ -325,12 +352,15 @@ def build_scene_image_prompt(
     )
 
     visual_anchor = _scene_visual_anchor(current)
+    opening_hook = _opening_hook_direction(scene, current, visual_anchor)
     prompt = (
+        "Professional real-world documentary camera image. Avoid close-up faces, portrait framing, crowds. "
+        "No worship imagery. "
         "Create ONE premium photorealistic live-action documentary camera frame, not a collage, "
         "not CGI and not an illustration; avoid CGI. "
         f"Video genre/style: {style or 'cinematic'}. {_genre_direction(style, story)} "
         f"Era and setting: {era}. {era_instruction} {exclusions} "
-        f"{visual_anchor} "
+        f"{opening_hook}{visual_anchor} "
         f"Exact scene to depict: {exact_moment}. "
         f"Whole-story context for continuity: {story_context}. "
         f"{continuity} {camera_instruction} "
