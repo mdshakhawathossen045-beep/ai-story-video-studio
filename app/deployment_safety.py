@@ -16,6 +16,9 @@ def deployment_safety_errors(env: Mapping[str, str] | None = None) -> list[str]:
     if len(secret) < 32:
         errors.append("DREAMVIDEO_SECRET must contain at least 32 characters.")
 
+    if values.get("DREAMVIDEO_HTTPS", "").strip() != "1":
+        errors.append("DREAMVIDEO_HTTPS=1 is required for secure public session cookies.")
+
     if not values.get("DREAMVIDEO_DATA", "").strip():
         errors.append("DREAMVIDEO_DATA must point to the intended durable data directory.")
 
