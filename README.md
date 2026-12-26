@@ -224,3 +224,14 @@ uvicorn webapp:app --host 0.0.0.0 --port 7860
 ```
 
 Set `DREAMVIDEO_DATA` to a persistent writable directory. For a public HTTPS deployment, set `DREAMVIDEO_SECRET` to a strong random secret and `DREAMVIDEO_HTTPS=1`. The SQLite database and user files are stored under `DREAMVIDEO_DATA`; use persistent storage and backups. Do not deploy with the development fallback secret or ephemeral storage.
+
+ 
+### Zero-cost render setup
+
+The account-based web studio uses Edge-TTS for narration and Cloudflare Workers AI
+for original scene images. Before accepting a render, the app checks that
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are configured on the server.
+If they are missing, the studio explains what is needed instead of starting a
+job that is guaranteed to fail. Use the provider only within its available free
+allocation and do not enable paid billing; free quotas and terms can change.
+The web app does not silently switch to stock footage.
