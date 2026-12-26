@@ -311,3 +311,16 @@ verifying that the selected configured provider/model is genuinely free for the
 intended usage. Provider pricing and free quotas can change; this flag does not
 make a paid model free. If the provider is absent or fails, the pipeline falls
 back to local scene parsing and reports the fallback in render progress.
+
+
+### Optional private storage for GitHub Actions renders
+
+The manual render workflow can also copy a finished MP4 to a private S3-compatible
+bucket when the repository owner explicitly adds `S3_ENDPOINT_URL`, `S3_BUCKET`,
+`S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY` as GitHub Actions secrets. The
+workflow skips this step when those secrets are absent and keeps the 90-day
+artifact instead. The bucket must remain private; the workflow writes the
+private `s3://` object location to the Actions run summary. This integration
+does not create a bucket or verify that the provider's free allowance is
+sufficient. Configure it only after confirming the provider's free tier and
+never enable paid billing.
