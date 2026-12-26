@@ -290,3 +290,24 @@ runs. If object upload fails, the project is not marked completed. The local
 backend remains the default until the storage provider is configured and tested.
 Do not add a payment method or enable paid billing to activate storage; confirm
 the selected account's free-tier setup first. Free allowances can change.
+
+
+### GitHub Actions render workflow retention
+
+The manual GitHub Actions render workflow stores its downloadable MP4 artifact for
+90 days (subject to the repository's GitHub Actions retention policy). This is a
+longer temporary download window, not permanent video storage. GitHub Actions
+artifacts expire and must not be treated as the user's video archive. Permanent
+history requires a separately configured persistent disk or private object-storage
+account with verified free-tier limits. The repository does not create provider
+accounts, add payment methods, or enable billing. The web studio's optional S3
+adapter remains disabled unless its owner explicitly configures credentials.
+
+### Optional AI scene director in the web studio
+
+The web studio keeps deterministic local scene parsing as its zero-cost default.
+To use the AI scene director, set DREAMVIDEO_ENABLE_AI_DIRECTOR=1 only after
+verifying that the selected configured provider/model is genuinely free for the
+intended usage. Provider pricing and free quotas can change; this flag does not
+make a paid model free. If the provider is absent or fails, the pipeline falls
+back to local scene parsing and reports the fallback in render progress.
