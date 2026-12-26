@@ -170,3 +170,16 @@ if __name__ == "__main__":
         prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
         self.assertIn("empty wooden scroll shelves", prompt)
         self.assertIn("not a map, atlas", prompt)
+
+
+    def test_neighboring_scenes_are_used_to_prevent_repeated_visual_beats(self):
+        scenes = [
+            {"index": 1, "narration": "A ship approaches the ancient harbor at sunrise."},
+            {"index": 2, "narration": "Merchants unload amphorae from the ship onto the stone quay."},
+            {"index": 3, "narration": "The city market fills with traders and customers."},
+        ]
+        prompt = build_scene_image_prompt(scenes[1], scenes, "history").lower()
+        self.assertIn("previous beat: a ship approaches the ancient harbor", prompt)
+        self.assertIn("current beat: merchants unload amphorae", prompt)
+        self.assertIn("next beat: the city market fills", prompt)
+        self.assertIn("visibly different camera distance", prompt)
