@@ -88,6 +88,26 @@ class GeneralSceneDirectorTests(unittest.TestCase):
         self.assertIn("keep faces out of view", prompt)
         self.assertIn("avoid close-up faces, portrait framing, crowds", prompt)
 
+    def test_first_scene_gets_a_truthful_scroll_stopping_hook(self):
+        scenes = [
+            {"index": 1, "narration": "At dawn, the sealed tomb was finally uncovered beneath the desert."},
+            {"index": 2, "narration": "Archaeologists carefully examined the stone inscriptions."},
+        ]
+        first = build_scene_image_prompt(scenes[0], scenes, "historical mystery").lower()
+        second = build_scene_image_prompt(scenes[1], scenes, "historical mystery").lower()
+        self.assertIn("opening hook", first)
+        self.assertIn("stop the scroll immediately", first)
+        self.assertIn("exact discovery or reveal", first)
+        self.assertNotIn("opening hook", second)
+        self.assertIn("no worship imagery", first)
+
+    def test_opening_hook_does_not_invent_a_generic_spectacle(self):
+        scenes = [{"index": 1, "narration": "The Great Library of Alexandria gathered knowledge from across the world."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
+        self.assertIn("specific place named in the narration", prompt)
+        self.assertIn("do not add events, danger, people", prompt)
+        self.assertIn("no map imagery", prompt)
+
     def test_scene_prompt_is_bounded(self):
         scenes = [{"index": 1, "narration": "A long story " * 400}]
         prompt = build_scene_image_prompt(scenes[0], scenes)
