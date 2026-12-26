@@ -106,3 +106,19 @@ def test_transient_cloudflare_failure_is_bounded_to_three_attempts(monkeypatch):
             "https://example.test/ai", "test-token", "A documentary scene"
         )
     assert len(calls) == 3
+
+
+def test_compact_fallback_extracts_exact_scene_when_no_primary_anchor():
+    prompt = (
+        "Professional real-world documentary camera image. Avoid close-up faces. "
+        "Video genre/style: documentary. Era and setting: unspecified. "
+        "Exact scene to depict: a weathered brass compass half-buried in wet sand "
+        "beside a storm-damaged wooden ship; its cracked glass catches the dawn light. "
+        "Whole-story context for continuity: a shipwreck investigation. "
+        + ("generic camera direction " * 100)
+    )
+    fallback = cloudflare_images._compact_fallback_prompt(prompt)
+    assert "weathered brass compass" in fallback
+    assert "storm-damaged wooden ship" in fallback
+    assert "Professional real-world documentary camera image" not in fallback
+    assert len(fallback) < 600
