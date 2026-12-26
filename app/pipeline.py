@@ -569,6 +569,20 @@ def fetch_and_download(
       primary query → content-word query → stock keyword query → generic.
     With christian=True every query is restricted to Jesus/Christian footage.
     """
+    # This project must use original, scene-specific AI visuals only. Never
+    # silently switch to unrelated stock footage when the image provider is absent.
+    try:
+        from app.cloudflare_images import is_configured
+    except Exception as exc:  # noqa: BLE001
+        raise RuntimeError(
+            "AI-only visual mode requires the Cloudflare image provider module."
+        ) from exc
+    if not is_configured():
+        raise RuntimeError(
+            "AI-only visual mode is not configured. Add CLOUDFLARE_API_TOKEN and "
+            "CLOUDFLARE_ACCOUNT_ID; stock footage fallback is disabled."
+        )
+
     source_name, client = _make_client(source, api_key, pexels_key, enable_fallbacks, pace_sec)
     videos_dir = project_dir / "videos"
     videos_dir.mkdir(parents=True, exist_ok=True)
