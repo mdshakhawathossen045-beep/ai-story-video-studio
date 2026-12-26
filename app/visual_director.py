@@ -245,11 +245,11 @@ def _opening_hook_direction(scene: dict[str, Any], current: str, visual_anchor: 
     if index != 1:
         return ""
     text = (current or "").lower()
-    if re.search(r"\\b(discovered|uncovered|found|revealed|opened|entered|emerged)\\b", text):
+    if re.search(r"\b(discovered|uncovered|found|revealed|opened|entered|emerged)\b", text):
         focus = "the exact discovery or reveal named in the narration"
-    elif re.search(r"\\b(tomb|treasure|artifact|sarcophagus|inscription|scroll|manuscript|key|letter|photograph)\\b", text):
+    elif re.search(r"\b(tomb|treasure|artifact|sarcophagus|inscription|scroll|manuscript|key|letter|photograph)\b", text):
         focus = "the specific object or evidence named in the narration"
-    elif re.search(r"\\b(city|harbor|port|palace|castle|temple|library|mountain|ocean|desert|village)\\b", text):
+    elif re.search(r"\b(city|harbor|port|palace|castle|temple|library|mountain|ocean|desert|village)\b", text):
         focus = "the specific place named in the narration"
     else:
         focus = "the most visually distinctive real subject explicitly supported by the narration"
