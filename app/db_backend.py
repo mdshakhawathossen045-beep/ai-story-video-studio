@@ -18,7 +18,7 @@ class PostgresConnection:
 
 
 @contextmanager
-def connect_database() -> Iterator[object]:
+def connect_database(sqlite_path: str) -> Iterator[object]:
     database_url = os.getenv("DATABASE_URL", "").strip()
     if database_url:
         if not database_url.startswith(("postgresql://", "postgres://")):
@@ -43,13 +43,7 @@ def connect_database() -> Iterator[object]:
             connection.close()
         return
 
-    connection = sqlite3.connect(
-        os.getenv("DREAMVIDEO_SQLITE_PATH", ""),
-        timeout=30,
-    ) if os.getenv("DREAMVIDEO_SQLITE_PATH") else None
-    if connection is None:
-        # Caller supplies its own path through the compatibility helper below.
-        raise RuntimeError("SQLite path was not configured for the database adapter.")
+    connection = sqlite3.connect(sqlite_path, timeout=30)
     connection.row_factory = sqlite3.Row
     try:
         yield connection
