@@ -128,7 +128,7 @@ class GeneralSceneDirectorTests(unittest.TestCase):
 
 
     def test_top_down_shot_does_not_invent_maps_or_documents(self):
-        scenes = [{"index": 5, "narration": "A lone lighthouse stands above the rocky coast."}]
+        scenes = [{"index": 4, "narration": "A lone lighthouse stands above the rocky coast."}]
         prompt = build_scene_image_prompt(scenes[0], scenes, "documentary").lower()
         self.assertIn("top-down composition using only the exact objects", prompt)
         self.assertIn("never add maps, documents, scrolls, artifacts or tools unless the script mentions them", prompt)
