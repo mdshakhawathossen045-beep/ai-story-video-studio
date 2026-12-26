@@ -45,31 +45,23 @@ def _scene_visual_anchor(text: str) -> str:
     if re.search(r"\b(alexandria|great library|library of alexandria)\b", value) and re.search(r"\b(library|knowledge|scrolls?|scholars?)\b", value):
         if re.search(r"\b(scrolls?|papyrus|manuscripts?)\b", value):
             return (
-                "PRIMARY SUBJECT: close-up of ancient Egyptian papyrus scrolls stored in "
-                "wooden library shelves inside the Great Library of Alexandria, a scholar's "
-                "hands carefully unrolling a manuscript, warm oil-lamp light, period-accurate "
-                "Hellenistic setting; no maps, modern books or printed paper."
+                "PRIMARY SUBJECT: the specific papyrus scrolls or manuscripts named in the "
+                "narration inside the Great Library of Alexandria, shown as the clear focal "
+                "subject in a period-accurate Hellenistic setting; do not add scholars, extra "
+                "objects or activities that the narration does not mention."
             )
-        if re.search(r"\b(scholar|travel|travelled|traveled|journey|miles)\b", value):
+        if re.search(r"\b(scholar|scholars|research|studied|study)\b", value):
             return (
-                "PRIMARY SUBJECT: ancient Greek and Egyptian scholars arriving at the "
-                "harbor district of Alexandria and walking toward the Great Library, "
-                "period-accurate Hellenistic clothing and architecture, lively but believable "
-                "documentary reconstruction; no maps or modern objects."
+                "PRIMARY SUBJECT: the scholarly activity explicitly described in the "
+                "narration within the Great Library of Alexandria, period-accurate Hellenistic "
+                "architecture and clothing; show no extra people, books or objects unless "
+                "the narration names them."
             )
         return (
-            "PRIMARY SUBJECT: the Great Library of Alexandria in its Hellenistic-era "
-            "setting, monumental stone colonnade and scholarly courtyard with papyrus "
-            "scrolls visible through the open library entrance; historically grounded "
-            "architecture, no map imagery or modern books."
-        )
-
-    if re.search(r"\b(faded into history|knowledge was lost|lost knowledge|disappeared|vanished)\b", value):
-        return (
-            "PRIMARY SUBJECT: a quiet, evocative interior of an ancient library after "
-            "its decline, empty wooden scroll shelves, a few scattered papyrus fragments "
-            "and dust illuminated by a narrow shaft of light; visual metaphor for lost "
-            "knowledge, not a map, atlas or unrelated parchment illustration."
+            "PRIMARY SUBJECT: the exterior architecture of the Great Library of Alexandria "
+            "in its Hellenistic-era setting, with historically grounded stone architecture "
+            "as the focal subject. Do not add scrolls, scholars, crowds, ceremonies or other "
+            "props unless the narration explicitly mentions them; no map imagery or modern objects."
         )
 
     # Mystery scenes must depict the exact clue/action, not repeat a generic house.
