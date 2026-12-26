@@ -81,7 +81,7 @@ def _scene_visual_anchor(text: str) -> str:
             "Wide cinematic establishing composition with strong visual depth; no snow unless "
             "the narration explicitly mentions snow."
         )
-    if re.search(r"\\b(window|glow)\\b", value) and re.search(r"\\b(house|window|curtain|glass)\\b", value):
+    if re.search(r"\b(window|glow)\b, value) and re.search(r"\b(house|window|curtain|glass)\b, value):
         return (
             "PRIMARY SUBJECT: a tight cinematic view of the specific house window described "
             "in the narration, with the narrated light or movement clearly visible. Use aged "
