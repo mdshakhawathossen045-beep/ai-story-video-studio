@@ -23,10 +23,10 @@ _RULES = (
               "নীরব", "শান্ত")),
     ("mystery", ("mystery", "secret", "forgotten", "beneath",
                  "unknown", "lost kingdom", "রহস্য", "প্রাচীন", "গোপন")),
-    ("wonder", ("suddenly", "amazing", "wonder", "astonish", "unbelievable",
+    ("wonder", ("suddenly", "amazing", "wonder", "astonish", "unbelievable", "wonderful",
                 "mysterious light", "discovered", "revealed", "incredible", "remarkable", "knowledge", "scholars", "thousands of miles", "gathered",
                 "বিস্ময়", "অবিশ্বাস্য", "আবিষ্কার")),
-    ("happy", ("happy", "joy", "celebrate", "success", "smile", "wonderful",
+    ("happy", ("happy", "joy", "celebrate", "success", "smile",
                "আনন্দ", "খুশি", "সফলতা")),
 )
 
