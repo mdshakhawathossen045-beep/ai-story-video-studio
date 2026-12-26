@@ -10,22 +10,24 @@ from __future__ import annotations
 import re
 from typing import Any
 
+# Put loss-related signals before wonder: a story about knowledge being lost
+# should sound reflective even when it also mentions knowledge or discovery.
 _RULES = (
-    ("wonder", ("suddenly", "amazing", "wonder", "astonish", "unbelievable",
-                "mysterious light", "discovered", "revealed", "incredible", "remarkable", "knowledge", "scholars", "thousands of miles", "gathered",
-                "বিস্ময়", "অবিশ্বাস্য", "আবিষ্কার")),
-    ("fear", ("fear", "terrified", "danger", "threat", "darkness", "haunted",
-              "panic", "আতঙ্ক", "ভয়", "বিপদ")),
     ("sad", ("sad", "grief", "loss", "lonely", "heartbroken", "disappointed",
              "failed", "faded", "lost", "disappeared", "vanished", "হতাশ", "দুঃখ", "হারিয়ে")),
-    ("happy", ("happy", "joy", "celebrate", "success", "smile", "wonderful",
-               "আনন্দ", "খুশি", "সফলতা")),
+    ("fear", ("fear", "terrified", "danger", "threat", "darkness", "haunted",
+              "panic", "আতঙ্ক", "ভয়", "বিপদ")),
     ("urgent", ("run", "quickly", "hurry", "chase", "escape", "explosion",
                 "battle", "storm", "দ্রুত", "তাড়া")),
     ("calm", ("peaceful", "quiet", "gently", "still", "calm", "sleep",
               "নীরব", "শান্ত")),
     ("mystery", ("mystery", "secret", "forgotten", "beneath",
                  "unknown", "lost kingdom", "রহস্য", "প্রাচীন", "গোপন")),
+    ("wonder", ("suddenly", "amazing", "wonder", "astonish", "unbelievable", "wonderful",
+                "mysterious light", "discovered", "revealed", "incredible", "remarkable", "knowledge", "scholars", "thousands of miles", "gathered",
+                "বিস্ময়", "অবিশ্বাস্য", "আবিষ্কার")),
+    ("happy", ("happy", "joy", "celebrate", "success", "smile",
+               "আনন্দ", "খুশি", "সফলতা")),
 )
 
 _PROFILES = {
@@ -33,9 +35,9 @@ _PROFILES = {
     "fear":    {"emotion": "fear", "delivery": "intense_tense", "rate": "-6%", "pitch": "-2Hz", "volume": "+10%"},
     "sad":     {"emotion": "sad", "delivery": "soft_heavy", "rate": "-12%", "pitch": "-3Hz", "volume": "+5%"},
     "happy":   {"emotion": "happy", "delivery": "bright_warm", "rate": "+1%", "pitch": "+1Hz"},
-    "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+6%", "pitch": "+1Hz"},
+    "urgent":  {"emotion": "urgent", "delivery": "energetic", "rate": "+8%", "pitch": "+1Hz"},
     "calm":    {"emotion": "calm", "delivery": "calm_gentle", "rate": "-9%", "pitch": "-1Hz"},
-    "mystery": {"emotion": "mystery", "delivery": "deep_ominous", "rate": "-7%", "pitch": "-2Hz", "volume": "+8%"},
+    "mystery": {"emotion": "mystery", "delivery": "deep_ominous", "rate": "-10%", "pitch": "-2Hz", "volume": "+8%"},
     "neutral": {"emotion": "neutral", "delivery": "natural_narration", "rate": "-3%", "pitch": "+0Hz", "volume": "+4%"},
 }
 

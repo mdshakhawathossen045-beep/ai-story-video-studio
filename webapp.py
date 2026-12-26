@@ -22,6 +22,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.deployment_safety import validate_public_deployment_config
+from app.db_backend import connect_database, is_unique_violation
+from app.object_storage import is_remote_video, open_remote_video, persist_video, validate_storage_config
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.getenv("DREAMVIDEO_DATA", ROOT / "user_data")).resolve()
@@ -39,29 +41,29 @@ MAX_AUDIO = 50 * 1024 * 1024
 
 
 def db():
-    con = sqlite3.connect(DB, timeout=30)
-    con.row_factory = sqlite3.Row
-    return con
+    return connect_database(str(DB))
 
 
 def init_db():
-    with db() as con:
-        con.executescript("""
-        CREATE TABLE IF NOT EXISTS users(
+    statements = [
+        """CREATE TABLE IF NOT EXISTS users(
           id TEXT PRIMARY KEY, email TEXT UNIQUE NOT NULL, display_name TEXT NOT NULL,
           salt TEXT NOT NULL, password_hash TEXT NOT NULL, created_at INTEGER NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS sessions(
+        )""",
+        """CREATE TABLE IF NOT EXISTS sessions(
           token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL, csrf TEXT NOT NULL,
           expires_at INTEGER NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS projects(
+        )""",
+        """CREATE TABLE IF NOT EXISTS projects(
           id TEXT PRIMARY KEY, user_id TEXT NOT NULL, title TEXT NOT NULL,
           script TEXT NOT NULL, style TEXT NOT NULL, video_format TEXT NOT NULL,
           captions INTEGER NOT NULL, music INTEGER NOT NULL, status TEXT NOT NULL,
           output_path TEXT, error TEXT, created_at INTEGER NOT NULL
-        );
-        """)
+        )""",
+    ]
+    with db() as con:
+        for statement in statements:
+            con.execute(statement)
 init_db()
 
 
@@ -69,6 +71,7 @@ init_db()
 def validate_deployment_safety():
     # Public deployments must explicitly attest that the data directory is durable.
     validate_public_deployment_config()
+    validate_storage_config()
 
 
 def page(title: str, body: str, user: Optional[dict] = None) -> HTMLResponse:
@@ -162,7 +165,9 @@ def register(name: str = Form(...), email: str = Form(...), password: str = Form
         with db() as con:
             con.execute("INSERT INTO users VALUES(?,?,?,?,?,?)",
                         (user_id, email, name, salt.hex(), hash_password(password, salt), int(time.time())))
-    except sqlite3.IntegrityError:
+    except Exception as exc:
+        if not is_unique_violation(exc):
+            raise
         return page("Account exists", '<section class="auth panel"><h2>This email already has an account.</h2><a href="/login">Sign in</a></section>')
     return session_response("/studio", user_id)
 
@@ -213,7 +218,8 @@ def studio(request: Request):
         projects = con.execute("SELECT * FROM projects WHERE user_id=? ORDER BY created_at DESC LIMIT 30", (user["id"],)).fetchall()
     items = []
     for p in projects:
-        action = (f'<a href="/projects/{p["id"]}/download">Download MP4</a>' if p["status"] == "completed" and p["output_path"] and Path(p["output_path"]).is_file() else "")
+        video_available = bool(p["output_path"]) and (is_remote_video(p["output_path"]) or Path(p["output_path"]).is_file())
+        action = (f'<a href="/projects/{p["id"]}/download">Download MP4</a>' if p["status"] == "completed" and video_available else "")
         err = f'<p class="hint error">{html.escape((p["error"] or "")[:240])}</p>' if p["status"] == "failed" else ""
         items.append(f'<div class="project"><div class="row"><strong>{html.escape(p["title"])}</strong><span class="pill">{html.escape(p["status"])}</span></div><p class="hint">{time.strftime("%d %b %Y · %H:%M", time.localtime(p["created_at"]))} · {html.escape(p["video_format"])}</p>{action}{err}</div>')
     list_html = "".join(items) or '<p class="muted">Your saved videos will appear here.</p>'
@@ -253,9 +259,10 @@ def render_project(project_id: str, user_id: str, script: str, style: str, video
         final = Path(project_dir) / "final.mp4"
         if not final.is_file():
             raise RuntimeError("Render finished but final.mp4 was not created.")
+        saved_video_path = persist_video(final, user_id, project_id)
         with db() as con:
             con.execute("UPDATE projects SET status='completed',output_path=?,error=NULL WHERE id=? AND user_id=?",
-                        (str(final), project_id, user_id))
+                        (saved_video_path, project_id, user_id))
     except Exception as exc:
         with db() as con:
             con.execute("UPDATE projects SET status='failed',error=? WHERE id=? AND user_id=?",
@@ -317,6 +324,15 @@ def download_project(project_id: str, request: Request):
     with db() as con:
         row = con.execute("SELECT title,output_path,status FROM projects WHERE id=? AND user_id=?",
                           (project_id, user["id"])).fetchone()
-    if not row or row["status"] != "completed" or not row["output_path"] or not Path(row["output_path"]).is_file():
+    if not row or row["status"] != "completed" or not row["output_path"] or (not is_remote_video(row["output_path"]) and not Path(row["output_path"]).is_file()):
         return HTMLResponse("Video is not ready.", status_code=404)
-    return FileResponse(row["output_path"], media_type="video/mp4", filename="DreamVideo-" + project_id[:8] + ".mp4")
+    filename = "DreamVideo-" + project_id[:8] + ".mp4"
+    if is_remote_video(row["output_path"]):
+        from fastapi.responses import StreamingResponse
+        body = open_remote_video(row["output_path"])
+        return StreamingResponse(
+            body.iter_chunks(chunk_size=1024 * 1024),
+            media_type="video/mp4",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    return FileResponse(row["output_path"], media_type="video/mp4", filename=filename)

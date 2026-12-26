@@ -256,3 +256,37 @@ When public-deployment mode is enabled, the app refuses to start if these checks
 are missing. This is a configuration guard, not proof that a host's storage is
 durable. Render Free web services have ephemeral filesystems and must not be
 marked persistent. No automatic deletion or paid billing is enabled by this guard.
+
+
+### Optional hosted PostgreSQL database
+
+By default, the web studio uses local SQLite. To use a hosted PostgreSQL database
+such as a free Neon project, install the requirements and set `DATABASE_URL`
+to the provider's PostgreSQL connection string (keep it private and use the
+provider's SSL-enabled URL). Leave it blank for local SQLite.
+
+This switches the account, session and project *metadata* database only.
+Uploaded voiceovers and rendered MP4 files still live under `DREAMVIDEO_DATA`;
+a PostgreSQL connection does not make those files durable. Public deployment
+still requires a host with persistent file storage or a separately configured
+object-storage adapter. No automatic migration of an existing SQLite database
+is performed, so do not point a live site at a new database until its records
+have been safely migrated and verified. Free database quotas and availability
+can change; do not enable paid billing.
+
+
+### Optional private video object storage
+
+The default storage backend remains local. To persist finished MP4s in a private
+S3-compatible bucket (for example, Cloudflare R2), set
+`DREAMVIDEO_STORAGE_BACKEND=s3` and provide `S3_ENDPOINT_URL`, `S3_BUCKET`,
+`S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY`. R2 uses an account-specific
+endpoint and S3-compatible credentials. Keep the bucket private: the app streams
+downloads only after checking the signed-in user's ownership of the project.
+
+This stores the final MP4, not every temporary render asset. The uploaded
+voiceover and working render directory still use `DREAMVIDEO_DATA` while a job
+runs. If object upload fails, the project is not marked completed. The local
+backend remains the default until the storage provider is configured and tested.
+Do not add a payment method or enable paid billing to activate storage; confirm
+the selected account's free-tier setup first. Free allowances can change.

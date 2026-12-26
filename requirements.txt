@@ -10,3 +10,9 @@ faster-whisper>=1.1.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 python-multipart>=0.0.9
+
+# Optional hosted PostgreSQL database (e.g. Neon free tier)
+psycopg[binary]>=3.2.3
+
+# Optional private S3-compatible object storage (e.g. Cloudflare R2)
+boto3>=1.35.0
