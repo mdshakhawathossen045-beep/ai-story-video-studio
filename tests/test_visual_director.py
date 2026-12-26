@@ -144,6 +144,20 @@ if __name__ == "__main__":
     unittest.main()
 
 
+    def test_alexandria_knowledge_scene_does_not_invent_scrolls_or_scholars(self):
+        scenes = [{"index": 3, "narration": "The Great Library of Alexandria gathered knowledge from across the world."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
+        self.assertIn("exterior architecture of the great library", prompt)
+        self.assertIn("do not add scrolls, scholars, crowds", prompt)
+        self.assertNotIn("papyrus scrolls visible", prompt)
+        self.assertNotIn("scholar's hands", prompt)
+
+    def test_alexandria_scrolls_are_shown_only_when_narrated(self):
+        scenes = [{"index": 3, "narration": "Ancient papyrus scrolls were stored inside the Great Library of Alexandria."}]
+        prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
+        self.assertIn("specific papyrus scrolls or manuscripts named", prompt)
+        self.assertIn("do not add scholars, extra objects", prompt)
+
     def test_alexandria_library_does_not_invent_map_visuals(self):
         scenes = [{"index": 1, "narration": "The Great Library of Alexandria gathered knowledge from across the world."}]
         prompt = build_scene_image_prompt(scenes[0], scenes, "history").lower()
