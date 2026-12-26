@@ -105,7 +105,6 @@ jobs:
           S3_BUCKET: ${{ secrets.S3_BUCKET }}
           S3_ACCESS_KEY_ID: ${{ secrets.S3_ACCESS_KEY_ID }}
           S3_SECRET_ACCESS_KEY: ${{ secrets.S3_SECRET_ACCESS_KEY }}
-          VIDEO_PATH: ${{ env.VIDEO_PATH }}
         run: |
           if [ -z "$S3_ENDPOINT_URL" ] || [ -z "$S3_BUCKET" ] || [ -z "$S3_ACCESS_KEY_ID" ] || [ -z "$S3_SECRET_ACCESS_KEY" ]; then
             echo "Private storage not configured; the 90-day Actions artifact is the temporary download." >> "$GITHUB_STEP_SUMMARY"
