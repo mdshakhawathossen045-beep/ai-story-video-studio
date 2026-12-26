@@ -324,7 +324,7 @@ def download_project(project_id: str, request: Request):
     with db() as con:
         row = con.execute("SELECT title,output_path,status FROM projects WHERE id=? AND user_id=?",
                           (project_id, user["id"])).fetchone()
-    if not row or row["status"] != "completed" or not row["output_path"] or not Path(row["output_path"]).is_file():
+    if not row or row["status"] != "completed" or not row["output_path"] or (not is_remote_video(row["output_path"]) and not Path(row["output_path"]).is_file()):
         return HTMLResponse("Video is not ready.", status_code=404)
     filename = "DreamVideo-" + project_id[:8] + ".mp4"
     if is_remote_video(row["output_path"]):
