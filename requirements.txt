@@ -7,3 +7,6 @@ customtkinter>=5.2.0
 pillow>=10.0.0
 gradio>=5.0.0
 faster-whisper>=1.1.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
