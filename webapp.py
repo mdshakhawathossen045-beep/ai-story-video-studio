@@ -80,6 +80,23 @@ def page(title: str, body: str, user: Optional[dict] = None) -> HTMLResponse:
     return HTMLResponse(doc)
 
 
+def ai_visuals_ready() -> bool:
+    """Return whether the required free-tier AI image provider is configured."""
+    try:
+        from app.cloudflare_images import is_configured
+        return bool(is_configured())
+    except Exception:
+        return False
+
+
+AI_VISUALS_SETUP_MESSAGE = (
+    "Original AI scene images are not configured yet. Add CLOUDFLARE_API_TOKEN "
+    "and CLOUDFLARE_ACCOUNT_ID to the server environment. Video generation will "
+    "use the provider only within its available free allocation; free limits may "
+    "change. Do not enable paid billing for this zero-cost setup."
+)
+
+
 def hash_password(password: str, salt: bytes) -> str:
     return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310_000).hex()
 
@@ -192,7 +209,9 @@ def studio(request: Request):
         err = f'<p class="hint error">{html.escape((p["error"] or "")[:240])}</p>' if p["status"] == "failed" else ""
         items.append(f'<div class="project"><div class="row"><strong>{html.escape(p["title"])}</strong><span class="pill">{html.escape(p["status"])}</span></div><p class="hint">{time.strftime("%d %b %Y · %H:%M", time.localtime(p["created_at"]))} · {html.escape(p["video_format"])}</p>{action}{err}</div>')
     list_html = "".join(items) or '<p class="muted">Your saved videos will appear here.</p>'
+    visual_notice = (f'<section class="panel"><h2 class="error">AI visuals are not connected</h2><p>{html.escape(AI_VISUALS_SETUP_MESSAGE)}</p></section>' if not ai_visuals_ready() else "")
     body = f"""<div class="row"><div><p class="hint">YOUR PRIVATE WORKSPACE</p><h1>Create your next story.</h1><p class="muted">One simple workspace for scripts, voiceovers and finished videos.</p></div></div>
+    {visual_notice}
     <form class="panel" method="post" action="/projects" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{user["csrf"]}">
     <h2>New video</h2><label>Script / prompt</label><textarea name="script" required maxlength="6000" placeholder="Paste your documentary, history, facts, mystery or sleeping-story script..."></textarea>
@@ -208,6 +227,8 @@ def studio(request: Request):
 def render_project(project_id: str, user_id: str, script: str, style: str, video_format: str,
                    captions: bool, music: bool, voice_path: Optional[str]):
     try:
+        if not ai_visuals_ready():
+            raise RuntimeError(AI_VISUALS_SETUP_MESSAGE)
         from app.pipeline import generate_video
         out = DATA / "users" / user_id / project_id
         out.mkdir(parents=True, exist_ok=True)
@@ -243,6 +264,14 @@ async def create_project(request: Request, script: str = Form(...), style: str =
         return RedirectResponse("/login", status_code=303)
     if not csrf_ok(user, csrf):
         return HTMLResponse("Invalid form session. Refresh and try again.", status_code=403)
+    if not ai_visuals_ready():
+        response = page(
+            "AI visuals not configured",
+            f'<section class="panel"><h2 class="error">Video generation is not ready</h2><p>{html.escape(AI_VISUALS_SETUP_MESSAGE)}</p><a href="/studio">Back to studio</a></section>',
+            user,
+        )
+        response.status_code = 503
+        return response
     script = script.strip()
     if not script or len(script) > 6000 or style not in STYLES or video_format not in FORMATS:
         return HTMLResponse("Please check your script and video settings.", status_code=400)
