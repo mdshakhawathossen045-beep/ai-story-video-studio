@@ -1,5 +1,12 @@
 name: Render video
 
+permissions:
+  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   workflow_dispatch:
     inputs:
@@ -87,4 +94,5 @@ jobs:
         with:
           name: final-video
           path: ${{ env.VIDEO_PATH }}
-          retention-days: 7
+          retention-days: 90
+          if-no-files-found: error
