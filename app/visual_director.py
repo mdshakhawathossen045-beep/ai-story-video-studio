@@ -300,7 +300,7 @@ def build_scene_image_prompt(
         "establishing shot. Use the scene's actual action and subject as the focal point. "
         "Use people only when the narration benefits from them; keep most people small, "
         "distant, turned away, or shown through partial hands and working gestures. "
-        "Avoid close-up faces, portrait framing, crowds, and unnecessary human figures."
+        "Avoid close-up faces, portrait framing, crowds, and unnecessary human figures; when people are present, prefer small distant figures or rear views."
     )
     if era == "historical":
         exclusions = (
