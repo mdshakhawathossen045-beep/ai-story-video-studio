@@ -72,6 +72,13 @@ def validate_deployment_safety():
     # Public deployments must explicitly attest that the data directory is durable.
     validate_public_deployment_config()
     validate_storage_config()
+    # A process restart cannot resume an in-memory render thread. Mark stale jobs
+    # explicitly so users are never shown a permanently-running project.
+    with db() as con:
+        con.execute(
+            "UPDATE projects SET status=?, error=? WHERE status IN (?, ?)",
+            ("failed", "Render was interrupted by a server restart. Please submit it again.", "queued", "rendering"),
+        )
 
 
 def page(title: str, body: str, user: Optional[dict] = None) -> HTMLResponse:
@@ -134,7 +141,7 @@ def session_response(url: str, user_id: str, status: int = 303):
         con.execute("INSERT INTO sessions VALUES(?,?,?,?)",
                     (hashlib.sha256(token.encode()).hexdigest(), user_id, csrf, int(time.time()) + 60*60*24*14))
     response = RedirectResponse(url, status_code=status)
-    response.set_cookie("dv_session", token, httponly=True, secure=os.getenv("DREAMVIDEO_HTTPS", "0") == "1",
+    response.set_cookie("dv_session", token, httponly=True, secure=(os.getenv("DREAMVIDEO_PUBLIC_DEPLOYMENT", "0") == "1" or os.getenv("DREAMVIDEO_HTTPS", "0") == "1"),
                         samesite="lax", max_age=60*60*24*14, path="/")
     return response
 
@@ -254,7 +261,8 @@ def render_project(project_id: str, user_id: str, script: str, style: str, video
             script_input=script, output_dir=str(out), project_name=project_id,
             voice="Male 1 (American)", user_voiceover=voice_path, lang="en",
             style=style, fmt=video_format, captions=captions, music=music,
-            use_ai=False, christian=False, progress_callback=progress,
+            use_ai=(os.getenv("DREAMVIDEO_ENABLE_AI_DIRECTOR", "0").strip() == "1"),
+            christian=False, progress_callback=progress,
         )
         final = Path(project_dir) / "final.mp4"
         if not final.is_file():
@@ -312,7 +320,7 @@ async def create_project(request: Request, script: str = Form(...), style: str =
                     (project_id, user["id"], title, script, style, video_format,
                      int(bool(captions)), int(bool(music)), "queued", None, None, int(time.time())))
     threading.Thread(target=render_project, args=(project_id, user["id"], script, style, video_format,
-                      bool(captions), bool(music), voice_path), daemon=True).start()
+                      bool(captions), bool(music), voice_path), daemon=False).start()
     return RedirectResponse("/studio", status_code=303)
 
 

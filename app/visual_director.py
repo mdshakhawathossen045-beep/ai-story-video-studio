@@ -280,6 +280,19 @@ def build_scene_image_prompt(
     if len(story_context) > 600:
         story_context = story_context[:597].rsplit(" ", 1)[0] + "..."
 
+    # Give the image model neighboring beats to reduce repeated compositions.
+    position = next((i for i, item in enumerate(scenes) if item is scene), None)
+    if position is None:
+        scene_index = int(scene.get("index") or 1)
+        position = next((i for i, item in enumerate(scenes) if int(item.get("index") or i + 1) == scene_index), 0)
+    previous_beat = _scene_text(scenes[position - 1]) if position > 0 else "opening beat"
+    next_beat = _scene_text(scenes[position + 1]) if position + 1 < len(scenes) else "final beat"
+    sequence_guard = (
+        f"Narrative sequence: previous beat: {previous_beat[:180]}; current beat: {current[:220]}; "
+        f"next beat: {next_beat[:180]}. Depict ONLY the current beat. "
+        "Do not reuse the previous scene composition or show an event belonging to the next beat. "
+        "Choose a visibly different camera distance, angle, and focal subject from adjacent scenes."
+    )
     continuity = (
         "Keep recurring people, clothing, important objects, architecture, geography, "
         "weather and color palette visually consistent across this story. Each scene "
@@ -287,7 +300,7 @@ def build_scene_image_prompt(
         "establishing shot. Use the scene's actual action and subject as the focal point. "
         "Use people only when the narration benefits from them; keep most people small, "
         "distant, turned away, or shown through partial hands and working gestures. "
-        "Avoid close-up faces, portrait framing, crowds, and unnecessary human figures."
+        "Avoid close-up faces, portrait framing, crowds, and unnecessary human figures; when people are present, prefer small distant figures or rear views."
     )
     if era == "historical":
         exclusions = (
@@ -340,7 +353,7 @@ def build_scene_image_prompt(
     visual_anchor = _scene_visual_anchor(current)
     opening_hook = _opening_hook_direction(scene, current, visual_anchor)
     prompt = (
-        "Professional real-world documentary camera image. Avoid close-up faces, portrait framing, crowds. "
+        "Professional real-world documentary camera image. Avoid close-up faces, portrait framing, crowds. When people appear, keep them small and distant or show them from behind; keep faces out of view and never use close-up portraits. Never add maps, documents, scrolls, artifacts or tools unless the script mentions them. "
         "No worship imagery. "
         "Create ONE premium photorealistic live-action documentary camera frame, not a collage, "
         "not CGI and not an illustration; avoid CGI. "
@@ -348,7 +361,7 @@ def build_scene_image_prompt(
         f"Era and setting: {era}. {era_instruction} {exclusions} "
         f"{opening_hook}{visual_anchor} "
         f"Exact scene to depict: {exact_moment}. "
-        f"Whole-story context for continuity: {story_context}. "
+        f"Whole-story context for continuity: {story_context}. {sequence_guard} "
         f"{continuity} {camera_instruction} "
         f"{visual_quality} Use believable materials, natural human proportions, meaningful foreground/midground/"
         "background, realistic lighting, atmospheric depth and clear subject focus. "
