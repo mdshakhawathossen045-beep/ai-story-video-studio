@@ -93,7 +93,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: final-video
-          path: ${{ env.VIDEO_PATH }}
+          path: out/**/final.mp4
           retention-days: 90
           if-no-files-found: error
 
