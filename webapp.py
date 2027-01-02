@@ -18,23 +18,26 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.deployment_safety import validate_public_deployment_config
 from app.db_backend import connect_database, is_unique_violation
+from app.script_writer import MAX_SCRIPT_CHARS, write_script
 from app.object_storage import is_remote_video, open_remote_video, persist_video, validate_storage_config
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.getenv("DREAMVIDEO_DATA", ROOT / "user_data")).resolve()
 DATA.mkdir(parents=True, exist_ok=True)
+os.environ.setdefault("DREAMVIDEO_IMAGE_CACHE", str(DATA / "image_cache"))
 DB = DATA / "dreamvideo.sqlite3"
 SECRET = os.getenv("DREAMVIDEO_SECRET", "")
 if not SECRET:
     # Local development only. A stable secret is mandatory for deployment.
     SECRET = "local-dev-" + hashlib.sha256(str(ROOT).encode()).hexdigest()
 app = FastAPI(title="DreamVideo AI Studio", docs_url=None, redoc_url=None)
-LOCK = threading.Lock()
+RENDER_SLOT = threading.Semaphore(1)  # one render at a time on free hosts
+PROGRESS: dict[str, str] = {}
 STYLES = ["documentary", "facts", "history", "mystery", "sleeping-story", "cinematic", "horror", "emotional"]
 FORMATS = ["16:9", "9:16"]
 MAX_AUDIO = 50 * 1024 * 1024
@@ -151,8 +154,24 @@ def home(request: Request):
     return RedirectResponse("/studio" if get_user(request) else "/login", status_code=303)
 
 
+def registration_open() -> bool:
+    """Only the first (owner) account may register unless explicitly opened."""
+    if os.getenv("DREAMVIDEO_ALLOW_REGISTRATION", "0").strip() == "1":
+        return True
+    with db() as con:
+        return con.execute("SELECT id FROM users LIMIT 1").fetchone() is None
+
+
+def registration_closed_page() -> HTMLResponse:
+    response = page("Registration closed", '<section class="auth panel"><h2>Registration is closed.</h2><a href="/login">Sign in</a></section>')
+    response.status_code = 403
+    return response
+
+
 @app.get("/register", response_class=HTMLResponse)
 def register_page():
+    if not registration_open():
+        return registration_closed_page()
     body = """<section class="auth panel"><h1>Create your account</h1><p>Keep your video projects together in your private studio.</p>
     <form method="post" action="/register"><label>Your name</label><input name="name" required maxlength="60" autocomplete="name">
     <label>Email</label><input name="email" type="email" required maxlength="190" autocomplete="email">
@@ -163,6 +182,8 @@ def register_page():
 
 @app.post("/register")
 def register(name: str = Form(...), email: str = Form(...), password: str = Form(...)):
+    if not registration_open():
+        return registration_closed_page()
     name, email = name.strip()[:60], email.strip().lower()
     if len(password) < 10 or len(password) > 256 or not name or len(email) > 190:
         return page("Account error", '<section class="auth panel"><h2 class="error">Please use a name, valid email and password of at least 10 characters.</h2><a href="/register">Try again</a></section>')
@@ -218,6 +239,10 @@ def require_user(request: Request):
 
 @app.get("/studio", response_class=HTMLResponse)
 def studio(request: Request):
+    return studio_page(request)
+
+
+def studio_page(request: Request, draft: str = "", notice: str = "", topic: str = ""):
     user = require_user(request)
     if not user:
         return RedirectResponse("/login", status_code=303)
@@ -226,27 +251,84 @@ def studio(request: Request):
     items = []
     for p in projects:
         video_available = bool(p["output_path"]) and (is_remote_video(p["output_path"]) or Path(p["output_path"]).is_file())
-        action = (f'<a href="/projects/{p["id"]}/download">Download MP4</a>' if p["status"] == "completed" and video_available else "")
+        action = ""
+        if p["status"] == "completed" and video_available:
+            action = (f'<video controls preload="metadata" playsinline style="width:100%;max-height:420px" src="/projects/{p["id"]}/preview"></video>'
+                      f'<a href="/projects/{p["id"]}/download">Download MP4</a>')
+        elif p["status"] == "failed":
+            action = (f'<form method="post" action="/projects/{p["id"]}/retry"><input type="hidden" name="csrf" value="{user["csrf"]}">'
+                      '<button class="btn secondary">Try again</button></form>')
+        elif p["status"] in ("queued", "rendering"):
+            action = f'<p class="hint live" data-id="{p["id"]}">{html.escape(PROGRESS.get(p["id"], "Waiting..."))}</p>'
         err = f'<p class="hint error">{html.escape((p["error"] or "")[:240])}</p>' if p["status"] == "failed" else ""
         items.append(f'<div class="project"><div class="row"><strong>{html.escape(p["title"])}</strong><span class="pill">{html.escape(p["status"])}</span></div><p class="hint">{time.strftime("%d %b %Y · %H:%M", time.localtime(p["created_at"]))} · {html.escape(p["video_format"])}</p>{action}{err}</div>')
     list_html = "".join(items) or '<p class="muted">Your saved videos will appear here.</p>'
     visual_notice = (f'<section class="panel"><h2 class="error">AI visuals are not connected</h2><p>{html.escape(AI_VISUALS_SETUP_MESSAGE)}</p></section>' if not ai_visuals_ready() else "")
     body = f"""<div class="row"><div><p class="hint">YOUR PRIVATE WORKSPACE</p><h1>Create your next story.</h1><p class="muted">One simple workspace for scripts, voiceovers and finished videos.</p></div></div>
     {visual_notice}
+    {f'<p class="error">{html.escape(notice)}</p>' if notice else ""}
+    <form class="panel" method="post" action="/script">
+    <input type="hidden" name="csrf" value="{user["csrf"]}">
+    <h2>1. Draft a script from a topic (optional)</h2><label>Topic</label><input name="topic" required maxlength="300" value="{html.escape(topic)}">
+    <div class="grid"><div><label>Style</label><select name="style">{''.join(f'<option value="{s}">{s.replace("-", " ").title()}</option>' for s in STYLES)}</select></div>
+    <div><label>Length (approximate)</label><select name="minutes">{''.join(f'<option value="{m}">{m} min</option>' for m in range(1, 11))}</select></div></div>
+    <button class="btn secondary full">Write draft</button><p class="hint">Check the facts before making the video. AI can be wrong.</p></form>
     <form class="panel" method="post" action="/projects" enctype="multipart/form-data">
     <input type="hidden" name="csrf" value="{user["csrf"]}">
-    <h2>New video</h2><label>Script / prompt</label><textarea name="script" required maxlength="6000" placeholder="Paste your documentary, history, facts, mystery or sleeping-story script..."></textarea>
+    <h2>2. Make the video</h2><label>Narration script (read aloud exactly as written)</label><textarea name="script" required maxlength="{MAX_SCRIPT_CHARS}" placeholder="Paste or draft your narration...">{html.escape(draft)}</textarea>
     <div class="grid"><div><label>Voiceover (optional)</label><input type="file" name="voiceover" accept=".mp3,.wav,.m4a,.ogg,.flac,audio/*"><p class="hint">Upload your own narration. Without a file, the built-in voice is used.</p></div>
     <div><label>Video style</label><select name="style">{''.join(f'<option value="{s}">{s.replace("-", " ").title()}</option>' for s in STYLES)}</select>
     <label>Format</label><select name="video_format"><option>16:9</option><option>9:16</option></select></div></div>
     <div class="checks"><label><input type="checkbox" name="captions" checked> Captions</label><label><input type="checkbox" name="music" checked> Background music</label></div>
     <button class="btn" type="submit">Generate video</button></form>
     <section class="panel"><div class="row"><h2>My videos</h2><span class="pill">{len(projects)} projects</span></div>{list_html}</section>"""
+    body += """<script>
+    const live = [...document.querySelectorAll('.live')];
+    if (live.length) setInterval(async () => {
+      const r = await fetch('/projects/status'); if (!r.ok) return;
+      const data = await r.json(); let done = false;
+      for (const el of live) { const d = data[el.dataset.id]; if (!d) continue;
+        el.textContent = d.progress; if (d.status === 'completed' || d.status === 'failed') done = true; }
+      const box = document.querySelector('textarea[name=script]');
+      if (done && !box.value.trim()) location.reload();
+    }, 5000);
+    </script>"""
     return page("Studio", body, user)
+
+
+@app.post("/script", response_class=HTMLResponse)
+def draft_script(request: Request, topic: str = Form(...), style: str = Form("documentary"),
+                 minutes: int = Form(1), csrf: str = Form("")):
+    user = require_user(request)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    if not csrf_ok(user, csrf) or style not in STYLES:
+        return HTMLResponse("Invalid form session. Refresh and try again.", status_code=403)
+    try:
+        return studio_page(request, draft=write_script(topic, style, minutes), topic=topic)
+    except (ValueError, RuntimeError) as exc:
+        return studio_page(request, notice=str(exc), topic=topic)
+
+
+@app.get("/projects/status")
+def project_status(request: Request):
+    user = require_user(request)
+    if not user:
+        return JSONResponse({}, status_code=401)
+    with db() as con:
+        rows = con.execute("SELECT id,status FROM projects WHERE user_id=? ORDER BY created_at DESC LIMIT 30", (user["id"],)).fetchall()
+    return JSONResponse({r["id"]: {"status": r["status"], "progress": PROGRESS.get(r["id"], r["status"])} for r in rows})
 
 
 def render_project(project_id: str, user_id: str, script: str, style: str, video_format: str,
                    captions: bool, music: bool, voice_path: Optional[str]):
+    PROGRESS[project_id] = "Waiting for the current render to finish..."
+    with RENDER_SLOT:
+        _run_render(project_id, user_id, script, style, video_format, captions, music, voice_path)
+    PROGRESS.pop(project_id, None)
+
+
+def _run_render(project_id, user_id, script, style, video_format, captions, music, voice_path):
     try:
         if not ai_visuals_ready():
             raise RuntimeError(AI_VISUALS_SETUP_MESSAGE)
@@ -256,7 +338,7 @@ def render_project(project_id: str, user_id: str, script: str, style: str, video
         with db() as con:
             con.execute("UPDATE projects SET status='rendering' WHERE id=? AND user_id=?", (project_id, user_id))
         def progress(message: str, current: int = 0, total: int = 0):
-            return None
+            PROGRESS[project_id] = message[:200]
         project_dir = generate_video(
             script_input=script, output_dir=str(out), project_name=project_id,
             voice="Male 1 (American)", user_voiceover=voice_path, lang="en",
@@ -296,7 +378,7 @@ async def create_project(request: Request, script: str = Form(...), style: str =
         response.status_code = 503
         return response
     script = script.strip()
-    if not script or len(script) > 6000 or style not in STYLES or video_format not in FORMATS:
+    if not script or len(script) > MAX_SCRIPT_CHARS or style not in STYLES or video_format not in FORMATS:
         return HTMLResponse("Please check your script and video settings.", status_code=400)
     if voiceover and voiceover.filename:
         ext = Path(voiceover.filename).suffix.lower()
@@ -322,6 +404,34 @@ async def create_project(request: Request, script: str = Form(...), style: str =
     threading.Thread(target=render_project, args=(project_id, user["id"], script, style, video_format,
                       bool(captions), bool(music), voice_path), daemon=False).start()
     return RedirectResponse("/studio", status_code=303)
+
+
+@app.post("/projects/{project_id}/retry")
+def retry_project(project_id: str, request: Request, csrf: str = Form("")):
+    user = require_user(request)
+    if not user:
+        return RedirectResponse("/login", status_code=303)
+    if not csrf_ok(user, csrf):
+        return HTMLResponse("Invalid form session. Refresh and try again.", status_code=403)
+    with db() as con:
+        # Conditional update so a double tap cannot start two renders.
+        claimed = con.execute("UPDATE projects SET status='queued',error=NULL WHERE id=? AND user_id=? AND status='failed'",
+                              (project_id, user["id"])).rowcount
+        row = con.execute("SELECT * FROM projects WHERE id=? AND user_id=?", (project_id, user["id"])).fetchone()
+    if claimed:
+        voices = sorted((DATA / "users" / user["id"] / project_id).glob("voiceover.*"))
+        threading.Thread(target=render_project, args=(project_id, user["id"], row["script"], row["style"],
+                         row["video_format"], bool(row["captions"]), bool(row["music"]),
+                         str(voices[0]) if voices else None), daemon=False).start()
+    return RedirectResponse("/studio", status_code=303)
+
+
+@app.get("/projects/{project_id}/preview")
+def preview_project(project_id: str, request: Request):
+    response = download_project(project_id, request)
+    if "content-disposition" in response.headers:
+        response.headers["content-disposition"] = "inline"
+    return response
 
 
 @app.get("/projects/{project_id}/download")
