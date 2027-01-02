@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import os
 import re
+import shutil
 import time
 from io import BytesIO
 from pathlib import Path
@@ -103,12 +105,27 @@ def _request_image(url: str, token: str, prompt: str):
         return retry
 
 
+def _cache_path(prompt: str) -> Path | None:
+    """Location of a reusable image, so a retried render does not spend quota twice."""
+    root = os.getenv("DREAMVIDEO_IMAGE_CACHE", "").strip()
+    if not root:
+        return None
+    return Path(root) / (hashlib.sha256(f"{MODEL}\n{prompt}".encode()).hexdigest() + ".png")
+
+
 def generate_scene_image(prompt: str, output_path: str | Path) -> Path:
     """Generate one scene image with Cloudflare Workers AI and save it as PNG."""
     token = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
     account_id = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
     if not token or not account_id:
         raise RuntimeError("Cloudflare Workers AI credentials are not configured.")
+
+    cached = _cache_path(prompt)
+    if cached and cached.is_file():
+        destination = Path(output_path)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(cached, destination)
+        return destination
 
     url = (
         "https://api.cloudflare.com/client/v4/accounts/"
@@ -171,4 +188,7 @@ def generate_scene_image(prompt: str, output_path: str | Path) -> Path:
             f"bytes={len(image_bytes)})."
         ) from exc
 
+    if cached:
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(destination, cached)
     return destination
